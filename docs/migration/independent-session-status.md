@@ -20,7 +20,7 @@ this checklist supersedes their older pending/failure statements.
 | Single compositor/panel/Elephant | Operator's read-only snapshot: one each. This is process-count evidence; panel display ownership remains separate. |
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
-| TSX reload | Pending operator window: target remains active, no duplicate processes or cleanup. No automatic reload. |
+| TSX reload | Pending operator execution. Private before/after reader prepared: verifies readiness, same process PID/start identities, same unit activation timestamps, inactive legacy targets and a new successful reload log event. Three isolated evidence-comparison checks passed; sandbox run stops at unavailable live owner without writing a baseline. This preparation is not host reload acceptance. |
 | Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |

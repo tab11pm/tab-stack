@@ -214,6 +214,26 @@ migration before the component and compare bytes/modes/ownership. Verify the
 MRU bindings and monitor registration survive. Never point this rehearsal at
 the live home; staging does not validate privileged rollback or clean Arch.
 
+For the separate TSX reload check, capture readiness, unit MainPID and
+ActiveEnterTimestampMonotonic, process PID/start-time identities and the current
+compositor log offsets before the action. Press **Super+Shift+R** once: this is
+the [documented built-in hot reload](https://bea4dev.github.io/ShojiWM/docs/configuration/overview/#hot-reload),
+not a compositor restart. Capture the same data afterwards. A private local
+before/after reader may automate these reads without sending the shortcut.
+Require a new successful `hot reloaded TypeScript config` event, no reload failure,
+unchanged process identities and service activation timestamps, active owned
+services and inactive legacy targets. An unchanged snapshot without a new reload
+event is insufficient. Verify windows, panel, MRU switching and monitor layout
+visually; the metadata reader cannot prove those UI behaviors.
+
+The named polkit child can be counted using comm/UID/parent even if reading its
+executable link returns EACCES. Record the executable-access limit separately;
+do not launch another agent to repair an executable-verified count of zero.
+Preserve private before/after evidence and do not read process environments or
+print process arguments. A failed prerequisite stops the reader before any
+baseline is written. Do not run `shoji_wm --help` to discover a reload command:
+the observed installed build initializes the compositor even for that argument.
+
 ## Guarded recovery
 
 A completed independent logout writes private `completed.json` receipts in the
