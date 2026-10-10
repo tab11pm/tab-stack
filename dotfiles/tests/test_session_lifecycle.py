@@ -127,6 +127,47 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(b.states['elephant.service'], 'active')
         self.assertIsNone(b.spawn_env)
 
+    def test_cleanup_resets_only_failed_owned_units_after_display_disconnect(self):
+        env = self.ready_record()
+        b = self.backend
+        lifecycle.ready_session(b, env)
+        b.states['unrelated.service'] = 'failed'
+        real = b.command
+        def command(argv, env=None, timeout=10):
+            if argv[:3] == ['systemctl', '--user', 'reset-failed']:
+                import subprocess
+                b.calls.append((argv, timeout))
+                for name in argv[3:]: b.states[name] = 'inactive'
+                return subprocess.CompletedProcess(argv, 0, '', '')
+            value = real(argv, env, timeout)
+            if argv[:3] == ['systemctl', '--user', 'stop']:
+                b.states['xdg-desktop-portal-gtk.service'] = 'failed'
+            return value
+        b.command = command
+        lifecycle.cleanup_session(b, b.owner)
+        self.assertEqual(b.states['xdg-desktop-portal-gtk.service'], 'inactive')
+        self.assertEqual(b.states['unrelated.service'], 'failed')
+        reset = [argv for argv, _ in b.calls if argv[:3] == ['systemctl', '--user', 'reset-failed']]
+        self.assertEqual(reset, [['systemctl', '--user', 'reset-failed', 'xdg-desktop-portal-gtk.service']])
+        self.assertFalse((b.runtime / 'owner.json').exists())
+
+    def test_failed_status_reset_preserves_cleanup_failure_marker(self):
+        env = self.ready_record()
+        b = self.backend
+        lifecycle.ready_session(b, env)
+        real = b.command
+        def command(argv, env=None, timeout=10):
+            if argv[:3] == ['systemctl', '--user', 'reset-failed']:
+                raise ValueError('Reset failed')
+            value = real(argv, env, timeout)
+            if argv[:3] == ['systemctl', '--user', 'stop']:
+                b.states['xdg-desktop-portal-gtk.service'] = 'failed'
+            return value
+        b.command = command
+        with self.assertRaises(ValueError): lifecycle.cleanup_session(b, b.owner)
+        self.assertEqual(state.load_session(b.runtime).phase, 'failed-cleanup')
+        self.assertTrue((b.runtime / 'ready.json').exists())
+
     def test_duplicate_lock_and_stale_marker_refused(self):
         b = self.backend
         state.prepare_runtime(b.runtime)

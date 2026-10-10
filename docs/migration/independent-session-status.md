@@ -144,3 +144,35 @@ This confirms first startup and readiness, rather than completion of the entire
 Arch migration. Panel/polkit process counts, launcher/file chooser behavior,
 legacy-target states, native logout cleanup, relogin, TSX reload and recovery
 are still pending observed checks.
+
+## Native logout acceptance remains failed
+
+The operator's TTY snapshot showed the independent target and four desktop
+services inactive, the GTK portal in failed state, removed ownership metadata
+and cleared old selected systemd values. The manager remained alive but degraded.
+The prior-boot GTK journal confirms a broken display connection and exit status 1.
+The operator also reported a black screen when returning to the greeter and
+recovered through a reboot. GTK's failed state does not by itself explain that
+greeter failure. Source cleanup considers inactive/failed services non-running;
+the stricter private acceptance check intentionally did not call this PASS.
+The system SDDM journal is still required to diagnose the return path. No further
+session transition or service reset is authorized by this evidence alone.
+
+## Greeter journal and scoped cleanup correction
+
+The operator supplied the privileged prior-boot SDDM journal. After tab-stack
+exit, SDDM successfully started Xorg and its greeter on VT2 and received the
+greeter connection. The compositor had run on VT1. Returning to VT1 from a TTY
+therefore could explain the black screen; actual VT selection was not recorded,
+so a rendering failure is not ruled out by that journal alone. Recovery
+instructions now identify Ctrl+Alt+F2 for the observed greeter VT explicitly.
+
+A focused regression reproduced the failed GTK status surviving cleanup. Source
+cleanup now preserves the journal and resets failure status only for already
+stopped units in the verified session lease, then verifies they are inactive.
+Unrelated failed units are untouched; reset failure keeps a failed-cleanup
+marker. Suite: 52 total, 51 passed, one sandbox socket skip. The currently running
+wrapper retains its old Python code. A guarded private recipe is prepared to
+update the single helper after native logout and normalize the old stopped lease
+without restarting a service. Installation and automatic next-session cleanup
+acceptance remain pending; a manual status normalization does not prove them.

@@ -314,8 +314,17 @@ def cleanup_session(backend: SessionBackend, owner: OwnerIdentity) -> None:
                 backend.validate_units()
                 # Explicit services cover pre-target D-Bus activation too.
                 run(backend, ['systemctl', '--user', 'stop', SESSION_TARGET, *record.services], deadline)
-                if any(value not in ('inactive', 'failed') for value in backend.unit_states((*record.services, SESSION_TARGET)).values()):
+                stopped = backend.unit_states((*record.services, SESSION_TARGET))
+                if any(value not in ('inactive', 'failed') for value in stopped.values()):
                     raise ValueError('Owned services remain running')
+                failed = tuple(name for name, value in stopped.items() if value == 'failed')
+                if failed:
+                    # A portal can exit on the disappearing display before stop reaches it.
+                    # Preserve its journal diagnosis; normalize only our stopped lease.
+                    print('Stopped owned units retained failure status: ' + ', '.join(failed), file=sys.stderr)
+                    run(backend, ['systemctl', '--user', 'reset-failed', *failed], deadline)
+                    if any(value != 'inactive' for value in backend.unit_states((*record.services, SESSION_TARGET)).values()):
+                        raise ValueError('Owned services did not settle inactive')
             ready_path = backend.runtime / 'ready.json'
             if ready_path.exists() or ready_path.is_symlink():
                 values = read_private_json(ready_path)
