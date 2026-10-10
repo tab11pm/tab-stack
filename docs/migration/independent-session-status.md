@@ -21,7 +21,7 @@ this checklist supersedes their older pending/failure statements.
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
 | TSX reload | Operator host lifecycle PASS: readiness preserved, own services active, legacy targets inactive, same process PID/start identities and same unit states/MainPIDs/activation timestamps; one new successful reload event and zero failures. The operator also explicitly confirmed preserved windows, panel, Alt+Tab/MRU and monitor layout. Lifecycle and visual reload acceptance PASS; no repeat requested. |
-| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery. Operator confirmed the scoped night-filter repair works after unlock; isolated regression checks also pass. This does not establish complete locker isolation or panel crash recovery. Do not infer isolation from this fix or trigger a recovery scenario now. |
+| Panel crash/recovery and locker isolation | Unlocked panel recovery host lifecycle PASS: one stable replacement panel, unchanged compositor/polkit/Elephant and unit states/activation identities. Visual confirmation pending. Secure-lock isolation remains separate. Operator also confirmed the night-filter repair after unlock. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
 | User rollback guards | Fresh staging rehearsal PASS with the two original backed-up integration files: later edit refused without partial restore, reverse-order rollback restored bytes/modes/ownership, added component files removed, MRU/monitor hook preserved. Live files unchanged. |
@@ -374,3 +374,18 @@ ownership before any signal or observation file is created. Actual panel
 recovery and visual confirmation remain pending the operator run. A separate
 secure-lock scenario will follow successful unlocked recovery; this preparation
 does not close locker isolation or start clean-Arch testing.
+
+## Unlocked panel recovery observed
+
+The operator ran the read-only preflight successfully and then the explicit
+panel-only recovery probe. It sent one failure signal to the verified main panel
+via pidfd and observed one stable replacement panel. Readiness, compositor,
+polkit and Elephant identities, owned/legacy unit states, unit process IDs and
+activation timestamps were preserved. The private before/after evidence was
+independently checked and agrees with the reported lifecycle PASS. No compositor
+restart, session transition, manual fallback or lock was part of the probe.
+
+Visual usability of the recovered panel, windows, MRU and monitors awaits
+operator confirmation. Secure-lock isolation remains a separate pending
+scenario; neither this unlocked test nor the night-filter repair proves it.
+No repeat failure test is needed for this lifecycle result.
