@@ -17,7 +17,9 @@ this checklist supersedes their older pending/failure statements.
 | Native logout/re-entry | Operator reports two successful cycles without reboot. Completed-session exception accepted; no repeat requested. |
 | Detailed post-logout isolation | Earlier TTY snapshot confirmed stopped units, cleared selected systemd display values and living manager after manual normalization. Fresh automatic-cleanup/audio/keyring/D-Bus evidence is still separate; record at a natural exit. |
 | Launcher/file opening | Operator reported working widgets/app launch and browser photo opening. Explicit portal file-picker and per-process display ownership remain separate checks. |
-| Single panel/polkit/Elephant and legacy targets | Fresh read-only host snapshot pending; agent sandbox cannot see desktop processes or user bus. |
+| Single compositor/panel/Elephant | Operator's read-only snapshot: one each. This is process-count evidence; panel display ownership remains separate. |
+| Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
+| Polkit agent count | Inconclusive: snapshot counted zero verified agents and one unreadable process. The reader requires accessible /proc/PID/exe; zero is not proof of agent absence when metadata is inaccessible. Focused comm/UID/parent/exe-error evidence pending; no agent launched or restarted. |
 | TSX reload | Pending operator window: target remains active, no duplicate processes or cleanup. No automatic reload. |
 | Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
@@ -26,8 +28,10 @@ this checklist supersedes their older pending/failure statements.
 | Live recovery and privileged greeter/entry rollback | Pending a separately agreed window; preserve private backups and exact reverse order of helper updates. |
 | Source verification | Fresh 60-test suite: no failures, one sandbox Unix-socket skip. Earlier host socket/systemd-loader and strict TypeScript gates passed; no new host rerun claimed. |
 
-Next safe action is the read-only process/legacy-target snapshot described in
-[the session guide](../../dotfiles/docs/session.md#remaining-acceptance).
+The process/legacy-target snapshot described in
+[the session guide](../../dotfiles/docs/session.md#remaining-acceptance) now has
+the operator evidence above. Next safe action is a focused read-only polkit
+candidate snapshot to distinguish inaccessible executable metadata from absence.
 It does not establish reload, crash recovery, locker behavior or clean-Arch
 portability. The sandbox's isolated process namespace and denied user bus explain
 why the agent cannot collect that snapshot itself; its status refusal is not a
