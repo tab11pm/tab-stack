@@ -385,7 +385,9 @@ COMPOSITOR.onDisable(() => {
 
 // A portal activated before login keeps its old environment and backend list.
 COMPOSITOR.process.once("session-portals", {
-  command: ["bash", `${scripts}/session-portals`],
+  command: COMPOSITOR.env.get("TAB_STACK_SESSION_TOKEN")
+    ? ["python3", `${scripts}/session_lifecycle.py`, "ready"]
+    : ["bash", `${scripts}/session-portals`],
   runPolicy: "once-per-session",
 });
 
