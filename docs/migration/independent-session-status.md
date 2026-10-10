@@ -389,3 +389,28 @@ Visual usability of the recovered panel, windows, MRU and monitors awaits
 operator confirmation. Secure-lock isolation remains a separate pending
 scenario; neither this unlocked test nor the night-filter repair proves it.
 No repeat failure test is needed for this lifecycle result.
+
+## Secure-lock isolation preparation
+
+The operator ran the installed locker check successfully: QML loads and
+ext-session-lock-v1 is available. It selected the existing system
+omarchy-lock-password PAM policy. That selection is a remaining Omarchy
+dependency to address in the later separation work; no PAM configuration
+was changed and password authentication was not attempted by this check.
+
+A private operator-armed scenario now waits for a manually requested lock.
+It requires exactly one identified independent locker with locked=true and
+secure=true before signalling only the main panel via pidfd. During recovery
+it samples the same locker identity and secure state, verifies one stable
+replacement panel, and compares compositor/other process and unit identities.
+It exposes no unlock/password API and sends no signal to the locker. Its
+read-only default refuses unavailable host prerequisites in the sandbox.
+Three secure-state guard tests and six panel comparison/safety tests pass;
+the actual secure-lock recovery and visual evidence remain pending.
+
+The brief resource investigation also found substantial Blender memory use
+and memory/I/O pressure in the operator snapshot. It does not establish a
+panel regression; no Blender, audio, session or service action was performed.
+The operator requested continuation of the acceptance list. Existing unlocked
+recovery lifecycle evidence is accepted, with explicit visual confirmation
+still separate. Clean-Arch work remains deferred.
