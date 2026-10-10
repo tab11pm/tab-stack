@@ -10,8 +10,10 @@ The target owns Elephant and the main/GTK/WLR/ShojiWM portal services.
 ShojiWM continues to supervise the panel and polkit agent. Configuration reload
 is not logout. No `graphical-session.target` or Omarchy target is started by this
 wrapper; audio, keyring, default.target and other users' managers are outside
-its lease. One graphical login per UID is supported. Another login, active
-legacy service, unexpected unit provenance or unresolved marker stops startup.
+its lease. One live graphical login per UID is supported. Another live login,
+unknown closing login, active legacy service, unexpected unit provenance or
+unresolved marker stops startup. Verified completed independent logouts have the
+narrow exception described under guarded recovery.
 
 ## Prepare and verify the source
 
@@ -178,6 +180,15 @@ Cold boot and a clean-user installation are separate acceptance checks. Source
 or fixture results never stand in for these host observations.
 
 ## Guarded recovery
+
+A completed independent logout writes private `completed.json` receipts in the
+runtime directory. logind may keep that logged-out session in `closing` while
+background applications finish. Re-entry accepts only those closing session IDs
+whose cleanup succeeded in this boot and whose recorded wrapper and compositor
+identities are no longer running. Receipts for IDs that logind has removed are
+pruned at the next successful cleanup. Active sessions, unknown closing sessions,
+live old compositors and failed-cleanup markers still block re-entry. A legacy
+ShojiWM logout produces no independent cleanup receipt.
 
 Return to the preserved legacy entry or TTY. Before rollback, ensure the new
 compositor is gone and no graphical login of that UID is still using its lease.

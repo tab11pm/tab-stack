@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Own one ShojiWM process and a narrowly scoped user-service lease."""
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import asdict, replace
 import fcntl
 import hashlib
 import stat
@@ -17,7 +17,7 @@ from typing import Mapping, Protocol
 from session_state import (ENVIRONMENT_KEYS, OwnerIdentity, SessionRecord, conflicting_sessions,
                            load_session, prepare_runtime, private_path, process_identity,
                            read_private_json, save_session, selected_environment,
-                           verify_wayland_peer, write_private_json)
+                           verify_wayland_peer, write_private_json, parse_identity)
 
 SESSION_UNITS = ('elephant.service', 'xdg-desktop-portal.service', 'xdg-desktop-portal-gtk.service',
                  'xdg-desktop-portal-wlr.service', 'xdg-desktop-portal-shojiwm.service')
@@ -189,6 +189,26 @@ def current(backend: SessionBackend, owner: OwnerIdentity) -> bool:
         return False
 
 
+def completed_logins(backend: SessionBackend) -> list[tuple[OwnerIdentity, OwnerIdentity]]:
+    path = backend.runtime / 'completed.json'
+    if not path.exists() and not path.is_symlink():
+        return []
+    value = read_private_json(path)
+    if set(value) != {'sessions'} or not isinstance(value['sessions'], list):
+        raise ValueError('Invalid completed session receipts')
+    result = []
+    for item in value['sessions']:
+        if not isinstance(item, dict) or set(item) != {'owner', 'compositor'}:
+            raise ValueError('Invalid completed session receipt')
+        owner, compositor = parse_identity(item['owner']), parse_identity(item['compositor'])
+        if (owner.uid != os.getuid() or compositor.uid != owner.uid
+                or compositor.boot_id != owner.boot_id or compositor.token != owner.token
+                or compositor.session_id != owner.session_id):
+            raise ValueError('Completed session identity mismatch')
+        result.append((owner, compositor))
+    return result
+
+
 def validate_login(backend: SessionBackend, session_id: str, pid: int) -> None:
     records = backend.sessions()
     incoming = [item for item in records if item.get('Id') == session_id]
@@ -200,8 +220,18 @@ def validate_login(backend: SessionBackend, session_id: str, pid: int) -> None:
         raise ValueError('Invalid logind leader') from exc
     if not backend.descendant(pid, leader):
         raise ValueError('Wrapper does not belong to incoming login')
-    if conflicting_sessions(records, os.getuid(), session_id):
-        raise ValueError('Another graphical session uses this UID; no services changed')
+    conflicts = conflicting_sessions(records, os.getuid(), session_id)
+    if conflicts:
+        receipts = completed_logins(backend)
+        boot_id = backend.identity(pid).boot_id
+        for sid in conflicts:
+            old = next(item for item in records if item['Id'] == sid)
+            verified_closed = old.get('State') == 'closing' and any(
+                owner.session_id == sid and owner.boot_id == boot_id
+                and not current(backend, owner) and not current(backend, compositor)
+                for owner, compositor in receipts)
+            if not verified_closed:
+                raise ValueError('Another graphical session uses this UID; no services changed')
 
 
 @contextmanager
@@ -351,6 +381,17 @@ def cleanup_session(backend: SessionBackend, owner: OwnerIdentity) -> None:
                 if any(key in after for key in owned):
                     raise ValueError('Owned systemd environment remains after cleanup')
                 ready_path.unlink()
+            # logind can retain a logged-out session while background applications
+            # finish. Record only a successfully cleaned independent session.
+            if record.phase == 'ready' and record.compositor is not None:
+                present = {item['Id'] for item in backend.sessions()}
+                receipts = [(old, compositor) for old, compositor in completed_logins(backend)
+                            if old.boot_id == owner.boot_id and old.session_id in present
+                            and old.session_id != owner.session_id]
+                receipts.append((owner, record.compositor))
+                write_private_json(backend.runtime / 'completed.json', {'sessions': [
+                    {'owner': asdict(old), 'compositor': asdict(compositor)}
+                    for old, compositor in receipts]})
             (backend.runtime / 'owner.json').unlink()
     except Exception:
         # Never overwrite someone else's marker while reporting our failure.

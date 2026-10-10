@@ -119,6 +119,65 @@ class LifecycleTests(unittest.TestCase):
         self.assertIsNone(b.spawn_env)
         self.assertEqual(b.calls, [])
 
+    def next_login(self, previous, sid):
+        b = Backend(self.temp.name)
+        b.owner = dataclasses.replace(b.owner, start_ticks=previous.owner.start_ticks + 1, session_id=sid)
+        b.child_identity = dataclasses.replace(b.owner, pid=b.child.pid)
+        b.environment['XDG_SESSION_ID'] = sid
+        b.records = [{**record, 'State': 'closing'} for record in previous.records]
+        b.records.append({'Id': sid, 'User': str(os.getuid()), 'Type': 'wayland',
+                          'Class': 'user', 'State': 'active', 'Leader': str(os.getpid())})
+        return b
+
+    def test_completed_logout_allows_relogin_with_persistent_closing_sessions(self):
+        first = self.backend
+        self.assertEqual(lifecycle.start_session(first, first.environment), 3)
+        second = self.next_login(first, '8')
+        try:
+            second_status = lifecycle.start_session(second, second.environment)
+        except ValueError as exc:
+            self.fail(f'Completed session still blocks the next login: {exc}')
+        self.assertEqual(second_status, 3)
+        third = self.next_login(second, '12')
+        self.assertEqual(lifecycle.start_session(third, third.environment), 3)
+        self.assertTrue(all(value == 'inactive' for value in third.states.values()))
+        self.assertFalse((third.runtime / 'owner.json').exists())
+
+    def test_completed_receipt_does_not_allow_an_active_old_login(self):
+        first = self.backend
+        lifecycle.start_session(first, first.environment)
+        second = self.next_login(first, '8')
+        second.records[0]['State'] = 'active'
+        with self.assertRaises(ValueError): lifecycle.start_session(second, second.environment)
+        self.assertIsNone(second.spawn_env)
+        self.assertEqual(second.calls, [])
+
+    def test_completed_receipt_does_not_allow_a_live_old_compositor(self):
+        first = self.backend
+        lifecycle.start_session(first, first.environment)
+        second = self.next_login(first, '8')
+        real = second.identity
+        second.identity = lambda pid: first.child_identity if pid == first.child.pid else real(pid)
+        with self.assertRaises(ValueError): lifecycle.start_session(second, second.environment)
+        self.assertIsNone(second.spawn_env)
+
+    def test_completed_receipt_does_not_allow_an_unowned_closing_login(self):
+        first = self.backend
+        lifecycle.start_session(first, first.environment)
+        second = self.next_login(first, '8')
+        second.records.append({'Id': '99', 'User': str(os.getuid()), 'Type': 'wayland',
+                               'Class': 'user', 'State': 'closing', 'Leader': '99999'})
+        with self.assertRaises(ValueError): lifecycle.start_session(second, second.environment)
+        self.assertIsNone(second.spawn_env)
+
+    def test_completed_receipt_from_another_boot_cannot_allow_relogin(self):
+        first = self.backend
+        lifecycle.start_session(first, first.environment)
+        second = self.next_login(first, '8')
+        second.owner = dataclasses.replace(second.owner, boot_id='different-boot')
+        with self.assertRaises(ValueError): lifecycle.start_session(second, second.environment)
+        self.assertIsNone(second.spawn_env)
+
     def test_active_legacy_backend_refused_before_spawn(self):
         b = self.backend
         b.states['elephant.service'] = 'active'
@@ -167,6 +226,7 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(ValueError): lifecycle.cleanup_session(b, b.owner)
         self.assertEqual(state.load_session(b.runtime).phase, 'failed-cleanup')
         self.assertTrue((b.runtime / 'ready.json').exists())
+        self.assertFalse((b.runtime / 'completed.json').exists())
 
     def test_duplicate_lock_and_stale_marker_refused(self):
         b = self.backend

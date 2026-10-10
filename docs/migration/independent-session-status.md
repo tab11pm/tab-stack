@@ -195,3 +195,57 @@ not yet been observed at its own logout. It can be recorded at the next normal
 exit, without another immediate test transition. Process counts, old-target
 states, TSX reload, panel/locker recovery and guarded rollback rehearsal remain
 separate pending checks; no full clean-Arch migration claim is made.
+
+## Operator correction: return path remains unreliable
+
+The operator clarified that returning directly did not work: a forced power
+cycle and logout from the autologged-in tabek account were needed to reach the
+working login. The readiness PASS therefore confirms a running session after
+recovery, not a successful uninterrupted logout-to-relogin cycle. Greeter return
+and relogin acceptance remain failed pending diagnosis. The preceding boot's
+user journal shows display connections closing, then the independent target and
+services stopping; it does not establish the greeter failure's cause. Its system
+SDDM journal requires an operator read with sudo. No further live configuration
+change or forced transition was made in response to this report.
+
+The operator further clarified that the greeter was visible on VT2 and the
+black screen followed password submission. Wrong-VT recovery is therefore not
+an adequate explanation. The supplied system journals covering both exits still
+contain no subsequent Login event, so the reported transition cannot yet be
+traced to a new wrapper invocation. Warning logs include a Hyprland/Aquamarine
+core dump from the administrator's post-reboot logout before a working kisa
+login; this does not establish causation for the preceding black screen. The
+journal also reports unclean/corrupted files after the forced power cycle.
+Existing records are insufficient to diagnose the failure. A bounded private
+TTY snapshot recipe now records readiness, unit states, selected display
+variables, ownership phase and recent user errors without altering services or
+sessions. It is prepared for the next naturally occurring failure, without
+requiring another immediate transition. No crash fix or configuration change is
+claimed.
+
+## Latest failed login identified; completed-session guard correction
+
+The operator supplied the later SDDM/logind journal. At 23:09:11 logind marked
+the old independent session logged out while waiting for remaining processes.
+At 23:10:06 SDDM accepted the password, created a new Wayland session and started
+the wrapper, which exited with status 1 about 0.1 seconds later. The earlier
+snapshot showed complete desktop-service cleanup but the old logind session
+still present. The existing same-UID conflict guard rejects that retained
+graphical session before starting ShojiWM; this is a separate fast refusal from
+the historical 90-second readiness timeout.
+
+A regression reproduced completed logout followed by blocked re-entry. Successful
+cleanup now records private runtime receipts, allowing only logind `closing`
+sessions cleaned by this wrapper in this boot, with both tracked process
+identities gone. Still-live, active, unknown, foreign-boot and failed-cleanup
+sessions remain blocked. Receipts for still-present older sessions are retained
+through subsequent cycles; disappeared IDs are pruned. The full 57-test suite
+passes with one sandbox Unix-socket skip; publication scan reports no findings.
+
+The single corrected Python helper was installed under a pinned old-file checksum
+and absent-ownership checks, with a private backup and exact post-install
+verification. No unit change, restart, reload or logout was performed. The first
+new launch must start after a normal reboot, since the currently used legacy
+ShojiWM cannot issue an independent completed-cleanup receipt. Actual successful
+re-entry with the new receipt mechanism remains unobserved; no host fix or full
+migration completion is claimed yet.
