@@ -20,7 +20,9 @@ and shell configuration, user services and the system login entry were not chang
 ## Verification
 
 The standard-library session suite reports 47 tests: 46 passed, one real Unix
-socket test skipped because the sandbox rejects bind. The staged privacy scanner
+socket test skipped because the sandbox rejects bind. The operator subsequently
+reported all 47 tests passing on the host without skips and offline systemd loader
+PASS. These close those two source verification gates. The staged privacy scanner
 reports zero findings. True Qt qmllint exits zero for the changed component;
 baseline and changed file share the existing QProcess::ExitStatus dependency and
 unused QtQuick.Layouts diagnostic categories. Desktop standardized fields
@@ -71,7 +73,13 @@ No minor findings were deferred. This is code review evidence, not host acceptan
 A private read-only check recipe has been prepared for the operator. It performs
 source tests, offline unit verification, Qt lint, compiler discovery/typecheck,
 native logout availability and selected unit state reads. It does not install,
-reload, start/stop services or log out. Output is still pending.
+reload, start/stop services or log out. The supplied output confirms host tests,
+offline systemd and the same baseline QML diagnostics. Elephant remains active
+from its legacy user unit; both old graphical targets and Omarchy sleep-lock are
+inactive. The independent target has no fragment yet, as expected before install.
+TypeScript and native logout output were absent from the supplied excerpt and
+remain unconfirmed. The private recipe now prints explicit compiler/final status
+and disables the systemctl pager.
 
 User installation and a root-owned system entry require all prerequisites,
 fresh backups and a reviewed concrete recipe. Then observe one panel/polkit/
