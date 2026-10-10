@@ -187,6 +187,33 @@ invalidated, and no ownership failure marker remains. Log in again and repeat.
 Cold boot and a clean-user installation are separate acceptance checks. Source
 or fixture results never stand in for these host observations.
 
+### Remaining acceptance
+
+The current host has already passed readiness, the corrected status check and
+two operator-reported logout/relogin cycles without reboot. Do not repeat these
+cycles without a new reason. Use the [current acceptance checklist](../../docs/migration/independent-session-status.md#current-acceptance-checklist)
+to distinguish accepted behavior from historical failures.
+
+The next check reads current status, the three legacy targets/services above,
+and counts this user's compositor, panel, polkit agent and Elephant. Run the
+status/unit commands above in the desktop user's terminal. For process counts,
+inspect only that user's process names and executables; identify the panel by
+its exact Quickshell `--path` argument, since a separate locker may also use
+Quickshell. Do not print command lines or process environments. Expected counts
+are one each; legacy graphical targets and Omarchy sleep-lock remain inactive.
+A locally prepared private snapshot command can combine these reads. It grants
+no permission to reload, restart, log out or lock the desktop.
+
+Record detailed automatic cleanup and audio/keyring survival at the next natural
+logout rather than creating another transition now. TSX reload, panel recovery,
+locker isolation, cold boot and live rollback need their own safe windows.
+User rollback can first be rehearsed against only the two original backed-up
+integration files in a temporary home: apply the session component and migration,
+verify a later edit refuses rollback without partial restore, then roll back
+migration before the component and compare bytes/modes/ownership. Verify the
+MRU bindings and monitor registration survive. Never point this rehearsal at
+the live home; staging does not validate privileged rollback or clean Arch.
+
 ## Guarded recovery
 
 A completed independent logout writes private `completed.json` receipts in the

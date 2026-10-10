@@ -183,7 +183,14 @@ absolute executable. Reviewed unit files are hash-checked and extra drop-ins
 are rejected. These decisions and their costs are recorded in the execution
 ledger and [acceptance status](../../migration/independent-session-status.md).
 
-Task 7 remains pending deployment: the actual Unix socket test, offline systemd
-loader and TypeScript gate need host evidence. Current installed configuration,
-user services and login entries have not been modified by this implementation.
-Runtime acceptance, relogin/cold boot and recovery still require observations.
+Task 7 is partially accepted as of 2026-10-11. Scoped user files and the separate
+system entry are installed with private backups. Host Unix-socket/systemd-loader
+and strict TypeScript gates have evidence. The operator reports readiness PASS,
+corrected read-only check PASS and two successful logout/relogin cycles without
+reboot. Do not repeat those cycles without a new reason. Process counts, legacy
+target states, reload, detailed cleanup isolation, panel/locker recovery, cold
+boot, clean-user/clean-Arch installation and live rollback remain separate gates;
+see the [current checklist](../../migration/independent-session-status.md#current-acceptance-checklist).
+Staging rollback with the original two integration backups passed on 2026-10-11;
+it does not close live or privileged recovery acceptance. Task 7 and Stage 1B
+remain open. No merge or publication is part of this handoff.

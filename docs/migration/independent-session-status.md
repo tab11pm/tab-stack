@@ -1,14 +1,37 @@
 # Independent session preparation status
 
-Date: 2026-10-10. Stage 1B is **installed, pending runtime acceptance**.
-The scoped user component, two integration hooks and administrative login entry
-were installed with guarded backups. Monitor configuration and unrelated window
-switcher bindings were preserved. Initial native startup failed readiness; the
-confirmed environment parser defect was corrected while the operator remained
-in the legacy ShojiWM entry. The operator now reports a successful independent login: readiness PASS, own
-target active and all five desktop services running. The agent also observed
-the private runtime phase `ready`. Functional UI, cleanup/relogin, TSX reload
-and recovery checks remain separate pending acceptance items.
+Updated: 2026-10-11. Stage 1B is **installed, partially accepted on the host**.
+The operator reports readiness PASS and two successful logout/relogin cycles
+without reboot after the completed-session guard correction. The corrected
+read-only status command also passed on the host. These checks need no further
+login cycle without a new reason. Full Stage 1 acceptance and clean-Arch migration
+remain incomplete. The dated sections below preserve the investigation history;
+this checklist supersedes their older pending/failure statements.
+
+## Current acceptance checklist
+
+| Check | Evidence and remaining work |
+| --- | --- |
+| Scoped installation and login entry | Installed with private guarded backups; legacy ShojiWM entry retained. Monitor hook and MRU/Alt+Tab preserved. |
+| Startup/readiness and display peer | Operator host PASS: own target and five services active/running; corrected check verifies actual compositor peer and selected manager values. |
+| Native logout/re-entry | Operator reports two successful cycles without reboot. Completed-session exception accepted; no repeat requested. |
+| Detailed post-logout isolation | Earlier TTY snapshot confirmed stopped units, cleared selected systemd display values and living manager after manual normalization. Fresh automatic-cleanup/audio/keyring/D-Bus evidence is still separate; record at a natural exit. |
+| Launcher/file opening | Operator reported working widgets/app launch and browser photo opening. Explicit portal file-picker and per-process display ownership remain separate checks. |
+| Single panel/polkit/Elephant and legacy targets | Fresh read-only host snapshot pending; agent sandbox cannot see desktop processes or user bus. |
+| TSX reload | Pending operator window: target remains active, no duplicate processes or cleanup. No automatic reload. |
+| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
+| Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
+| Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
+| User rollback guards | Fresh staging rehearsal PASS with the two original backed-up integration files: later edit refused without partial restore, reverse-order rollback restored bytes/modes/ownership, added component files removed, MRU/monitor hook preserved. Live files unchanged. |
+| Live recovery and privileged greeter/entry rollback | Pending a separately agreed window; preserve private backups and exact reverse order of helper updates. |
+| Source verification | Fresh 60-test suite: no failures, one sandbox Unix-socket skip. Earlier host socket/systemd-loader and strict TypeScript gates passed; no new host rerun claimed. |
+
+Next safe action is the read-only process/legacy-target snapshot described in
+[the session guide](../../dotfiles/docs/session.md#remaining-acceptance).
+It does not establish reload, crash recovery, locker behavior or clean-Arch
+portability. The sandbox's isolated process namespace and denied user bus explain
+why the agent cannot collect that snapshot itself; its status refusal is not a
+new diagnosis of the operator's working desktop.
 
 ## Prepared behavior
 

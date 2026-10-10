@@ -1,7 +1,9 @@
 # Этап 1Б: самостоятельная сессия tab-stack
 
-Статус: спецификация согласована; source/staging реализованы и прошли независимое
-review с исправлением замечаний. Host deployment и runtime приёмка pending.
+Статус на 2026-10-11: спецификация согласована; source/staging реализованы и прошли
+независимое review с исправлением замечаний. Host deployment выполнен; readiness
+и два logout/relogin без reboot подтверждены оператором. Остальная приёмка
+не завершена: актуальный [список доказательств](../../migration/independent-session-status.md#current-acceptance-checklist).
 Подготовлен [план исполнения](../plans/2026-10-10-independent-session.md).
 Основание: [дорожная карта](2026-10-10-independent-tab-stack-roadmap.md),
 [аудит lifecycle](../../migration/session-lifecycle-preparation.md).

@@ -59,29 +59,24 @@ Ghostty, SDDM и другие самостоятельные компонент�
 
 ## Этап 1. Вход и жизненный цикл сессии
 
-Статус: подготовлен source X11 greeter, проверены INI и приоритет конфигураций;
-оформлена [процедура установки и отката](../../../dotfiles/docs/greeter.md).
-Выбранные настройки скопированы локально и проверены. На host установлен
-один override; свежий root-owned backup и installed effective DisplayServer=x11
-подтверждены операторской проверкой. INI bytes/mode проверены чтением.
-Применение подтверждено журналом текущей загрузки: SDDM запускает Xorg.
-Прежняя тема сохраняется; пользователь подтвердил environment
-Wayland/ShojiWM. Нужны process/display ownership, работоспособность desktop,
-logout/relogin и cold boot. Системный откат исполнением ещё не проверен.
-Зависит от этапа 0; часть 1А пока не принята.
+Статус на 2026-10-11: X11 backend SDDM greeter установлен и подтверждён
+журналом. Самостоятельная сессия tab-stack установлена отдельно; kisa остаётся
+на ShojiWM/Wayland, legacy entry сохранена. Readiness, исправленная status-команда
+и два выхода/повторных входа без reboot подтверждены оператором. Новые циклы
+для этих исправлений не нужны без новой причины. Полная приёмка этапа 1
+не завершена: process counts, legacy targets, reload, подробная изоляция cleanup,
+panel/locker recovery, cold boot, clean-user installation и живой откат
+проверяются отдельно. Staging откат с оригинальными двумя integration backups
+прошёл; он не заменяет host recovery и установку на чистом Arch.
 
 Разделение: [1А — backend экрана входа](2026-10-10-independent-greeter-design.md),
-затем [1Б — жизненный цикл сессии](2026-10-10-independent-session-design.md).
-Selected manager states получены от пользователя; спецификация 1Б согласована.
-[План реализации](../plans/2026-10-10-independent-session.md) подготовлен для
-просмотра, runtime реализация не начата.
-Пользователь вернулся после отложенного применения; установка 1А выполнена,
-запуск Xorg для greeter подтверждён. Параллельно выполнен дополнительный
-[аудит подготовки 1Б](../../migration/session-lifecycle-preparation.md): владельцы
-запуска, пути logout, полезные units и разрыв publication source. Это не
-переключение lifecycle и не приёмка этапа.
-Пользователь выбрал X11 greeter; [план 1А](../plans/2026-10-10-independent-greeter.md)
-подготовлен для просмотра. Backup не заменяет проверку входа и прав в TTY.
+[1Б — жизненный цикл сессии](2026-10-10-independent-session-design.md).
+[План 1А](../plans/2026-10-10-independent-greeter.md),
+[план 1Б](../plans/2026-10-10-independent-session.md) и
+[актуальный список приёмки](../../migration/independent-session-status.md#current-acceptance-checklist).
+Исходники и установленный профиль остаются отдельными; tabek, autologin,
+PAM, boot chain и общесистемные пакеты не менялись в этой части.
+Следующее безопасное действие — read-only snapshot текущей сессии.
 
 - Установить фактический путь входа, автологин и владельцев процессов.
 - Обеспечить работу greeter без Hyprland; SDDM можно сохранить.
