@@ -64,7 +64,9 @@ Ghostty, SDDM и другие самостоятельные компонент�
 на ShojiWM/Wayland, legacy entry сохранена. Readiness, исправленная status-команда
 и два выхода/повторных входа без reboot подтверждены оператором. Новые циклы
 для этих исправлений не нужны без новой причины. Полная приёмка этапа 1
-не завершена: process counts, legacy targets, reload, подробная изоляция cleanup,
+не завершена. Process counts, inactive legacy targets и lifecycle при TSX reload
+теперь подтверждены операторскими снимками; пользователь также подтвердил
+сохранение окон, панели, Alt+Tab/MRU и расположения мониторов после reload. Подробная изоляция cleanup,
 panel/locker recovery, cold boot, clean-user installation и живой откат
 проверяются отдельно. Staging откат с оригинальными двумя integration backups
 прошёл; он не заменяет host recovery и установку на чистом Arch.
@@ -76,7 +78,8 @@ panel/locker recovery, cold boot, clean-user installation и живой отка
 [актуальный список приёмки](../../migration/independent-session-status.md#current-acceptance-checklist).
 Исходники и установленный профиль остаются отдельными; tabek, autologin,
 PAM, boot chain и общесистемные пакеты не менялись в этой части.
-Следующее безопасное действие — read-only snapshot текущей сессии.
+Следующий активный сценарий — panel recovery после подготовки безопасного
+пути восстановления и изоляции locker. Повторять reload не нужно.
 
 - Установить фактический путь входа, автологин и владельцев процессов.
 - Обеспечить работу greeter без Hyprland; SDDM можно сохранить.

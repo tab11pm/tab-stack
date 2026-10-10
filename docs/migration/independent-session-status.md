@@ -20,7 +20,7 @@ this checklist supersedes their older pending/failure statements.
 | Single compositor/panel/Elephant | Operator's read-only snapshot: one each. This is process-count evidence; panel display ownership remains separate. |
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
-| TSX reload | Pending operator execution. Private before/after reader prepared: verifies readiness, same process PID/start identities, same unit activation timestamps, inactive legacy targets and a new successful reload log event. Three isolated evidence-comparison checks passed; sandbox run stops at unavailable live owner without writing a baseline. This preparation is not host reload acceptance. |
+| TSX reload | Operator host lifecycle PASS: readiness preserved, own services active, legacy targets inactive, same process PID/start identities and same unit states/MainPIDs/activation timestamps; one new successful reload event and zero failures. The operator also explicitly confirmed preserved windows, panel, Alt+Tab/MRU and monitor layout. Lifecycle and visual reload acceptance PASS; no repeat requested. |
 | Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
@@ -33,10 +33,11 @@ The process/legacy-target snapshot described in
 the operator evidence above. The focused polkit snapshot also confirms one named
 compositor child; the original reader's executable-access requirement explains
 its inconclusive count. There is no evidence requiring another agent launch or
-session transition. Next remaining lifecycle check is TSX reload in a separate
-operator window, with before/after readiness, units and process counts.
-It does not establish reload, crash recovery, locker behavior or clean-Arch
-portability. The sandbox's isolated process namespace and denied user bus explain
+session transition. The operator's TSX reload snapshot now confirms lifecycle
+preservation without a process or service restart. The operator also confirmed preserved visual behavior. Panel crash recovery,
+locker isolation and clean-Arch portability remain separate checks.
+Detailed cleanup isolation can be recorded at the next natural logout rather
+than triggering another transition. The sandbox's isolated process namespace and denied user bus explain
 why the agent cannot collect that snapshot itself; its status refusal is not a
 new diagnosis of the operator's working desktop.
 

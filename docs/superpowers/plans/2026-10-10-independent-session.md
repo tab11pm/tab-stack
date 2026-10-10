@@ -187,8 +187,12 @@ Task 7 is partially accepted as of 2026-10-11. Scoped user files and the separat
 system entry are installed with private backups. Host Unix-socket/systemd-loader
 and strict TypeScript gates have evidence. The operator reports readiness PASS,
 corrected read-only check PASS and two successful logout/relogin cycles without
-reboot. Do not repeat those cycles without a new reason. Process counts, legacy
-target states, reload, detailed cleanup isolation, panel/locker recovery, cold
+reboot. Process counts and inactive legacy targets are now observed; one named
+polkit compositor child is confirmed despite inaccessible executable metadata.
+TSX reload lifecycle also passed on the host with unchanged process identities
+and service activation timestamps, one successful reload event and zero failures.
+The operator confirmed preserved windows/panel/MRU/monitors. Do not repeat
+those cycles or reload without a new reason. Detailed cleanup isolation, panel/locker recovery, cold
 boot, clean-user/clean-Arch installation and live rollback remain separate gates;
 see the [current checklist](../../migration/independent-session-status.md#current-acceptance-checklist).
 Staging rollback with the original two integration backups passed on 2026-10-11;
