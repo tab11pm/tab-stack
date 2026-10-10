@@ -21,7 +21,7 @@ this checklist supersedes their older pending/failure statements.
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
 | TSX reload | Operator host lifecycle PASS: readiness preserved, own services active, legacy targets inactive, same process PID/start identities and same unit states/MainPIDs/activation timestamps; one new successful reload event and zero failures. The operator also explicitly confirmed preserved windows, panel, Alt+Tab/MRU and monitor layout. Lifecycle and visual reload acceptance PASS; no repeat requested. |
-| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
+| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery. Operator reported night-filter interruption after lock; a scoped installed-config repair passed isolated regression checks, but its host reload/unlock behavior remains unobserved. Do not infer isolation from this fix or trigger a recovery scenario now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
 | User rollback guards | Fresh staging rehearsal PASS with the two original backed-up integration files: later edit refused without partial restore, reverse-order rollback restored bytes/modes/ownership, added component files removed, MRU/monitor hook preserved. Live files unchanged. |
@@ -314,3 +314,37 @@ two reported successful logout/relogin cycles, this confirms the completed-login
 guard correction and the read-only caller correction on this host. No further
 transition is needed for those two regressions. Other migration acceptance items
 and a full clean-Arch installation remain separate outstanding work.
+
+## Night filter interrupted after lock
+
+The operator reports that unlocking disables the night filter and the control
+shows interruption by another screen effect. The installed overlay close handler
+clears the applied filter when native cleanup removes it; the shell retains its
+unchanged request signature and therefore does not resend it. This local feature
+is absent from the publication worktree and was not copied into it.
+
+A two-file installed-config repair now retains the latest validated filter intent
+separately from the applied overlay and accepts a display-only resume notification
+from the locker after authenticated unlock and an event-loop deferral. Explicit
+off and configuration shutdown clear restoration intent; repeated notifications
+do not replace active overlays. Authentication conditions remain unchanged.
+The implementation does not immediately compete with native overlay cleanup or
+restore CRT/aquarium selection. A checksum-guarded transaction preserves both
+original files and their modes in private backups; rollback instructions are in
+the private application guide. No session/compositor/service restart or automatic
+reload was performed.
+
+Regression checks failed on the originals and passed on the repair: native
+closure followed by resume, temperature/multi-output preservation, duplicate
+notifications, explicit off and shutdown. Existing schedule, hotplug, coexistence
+and simulated GPU failure checks also pass. Extracted locker callbacks pass
+authenticated-success and rejected-authentication branches; this is isolated
+logic verification, not a live PAM test. Qt qmllint passes without warnings with
+component dependencies. Deno type checking reports the same two pre-existing
+aquarium uniform-type errors on original and modified configurations, with no
+new diagnostics. Exact installed bytes and modes match the tested candidates.
+
+Host verification remains pending: one manual TSX reload is justified by this
+new code change, followed by enabling the filter if currently off and observing
+the next normal lock/unlock. No logout/relogin repeat is requested. Stage 1
+acceptance and clean-Arch migration remain open.
