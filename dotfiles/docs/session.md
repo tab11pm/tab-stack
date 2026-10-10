@@ -15,6 +15,14 @@ unknown closing login, active legacy service, unexpected unit provenance or
 unresolved marker stops startup. Verified completed independent logouts have the
 narrow exception described under guarded recovery.
 
+`tab-stack-session check` reads the active session's private readiness lease and
+verifies the wrapper/compositor identities, logind login, Wayland socket peer,
+unit provenance, selected manager environment and service states. It requires no
+registration token or compositor ancestry from the caller: terminals started
+through launcher systemd scopes and TTY can inspect status. `ready` still requires
+the compositor's token, ancestry and display environment and grants no equivalent
+permission to arbitrary status callers.
+
 ## Prepare and verify the source
 
 Use an isolated checkout. Never copy its whole configuration over an installed

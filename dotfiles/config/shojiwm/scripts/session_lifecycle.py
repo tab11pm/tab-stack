@@ -518,7 +518,26 @@ def start_session(backend: SessionBackend, env: Mapping[str, str]) -> int:
 
 def check_session(backend, env):
     with budget(backend, time.monotonic() + COMMAND_SECONDS):
-        record, _ = readiness_record(backend, env)
+        # Status is read-only. Launcher scopes and TTY callers need not inherit
+        # the compositor's registration token or process ancestry.
+        record = load_session(backend.runtime)
+        if record.owner.uid != os.getuid() or not current(backend, record.owner):
+            raise ValueError('Unknown or stale wrapper owner')
+        if record.compositor is None or record.compositor.uid != os.getuid() or not current(backend, record.compositor):
+            raise ValueError('Unknown or stale compositor')
+        validate_login(backend, record.owner.session_id, record.owner.pid)
+        backend.validate_units()
+        ready = read_private_json(backend.runtime / 'ready.json')
+        if ready.get('token') != record.owner.token or ready.get('ready') is not True:
+            raise ValueError('Independent readiness lease is not verified')
+        environment = ready.get('environment')
+        if not isinstance(environment, dict) or any(not isinstance(value, str) for value in environment.values()):
+            raise ValueError('Invalid independent readiness environment')
+        selected = selected_environment(environment)
+        backend.verify_peer(selected, record.compositor)
+        manager = backend.selected_manager_environment()
+        if any(manager.get(key) != value for key, value in selected.items()):
+            raise ValueError('Independent manager environment changed')
         if record.phase != 'ready' or any(state != 'active' for state in backend.unit_states((*SESSION_UNITS, SESSION_TARGET)).values()):
             raise ValueError('Independent session is not ready')
 

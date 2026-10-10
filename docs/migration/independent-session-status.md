@@ -249,3 +249,27 @@ new launch must start after a normal reboot, since the currently used legacy
 ShojiWM cannot issue an independent completed-cleanup receipt. Actual successful
 re-entry with the new receipt mechanism remains unobserved; no host fix or full
 migration completion is claimed yet.
+
+## Re-entry observed; read-only status caller corrected
+
+The operator reports two successful logout/relogin cycles without reboot. Private
+runtime metadata shows a ready current session and retained completed-session
+receipts, consistent with the re-entry exception working. A subsequent status
+check reported Unknown or stale wrapper owner even from a newly opened terminal.
+The read-only check incorrectly reused registration authentication, requiring the
+calling terminal to inherit the compositor token and ancestry. The user journal
+confirms the Elephant launcher uses systemd-run user scopes; those callers need
+not belong to that compositor process tree. A preserved agent process also
+retained an earlier session's environment.
+
+Status now reads the current private readiness lease and checks live identities,
+logind ownership, unit provenance, actual Wayland peer, selected manager values
+and active units without requiring registration authority from its caller.
+Registration remains unchanged and strict. Regression tests first reproduced
+missing/stale caller-token failures and missed manager-environment drift; the
+60-test suite now passes with one sandbox socket skip. Publication scan has no
+findings. The installed helper was updated with a private backup after an AST
+comparison proved only the read-only check function changed. No logout, reload,
+restart or other session operation was performed. Corrected host status output
+is still awaiting the operator's next read-only command; re-entry evidence and
+status-check evidence are recorded separately.

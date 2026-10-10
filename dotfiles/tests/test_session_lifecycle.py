@@ -368,6 +368,50 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(b.states, before)
         self.assertEqual(state.load_session(b.runtime).phase, 'failed-cleanup')
 
+    def test_status_from_launcher_or_tty_does_not_require_readiness_caller_token(self):
+        b = self.backend
+        env = self.ready_record()
+        lifecycle.ready_session(b, env)
+        before = {p.name: p.read_bytes() for p in b.runtime.iterdir()}
+        calls = len(b.calls)
+        for caller in ({}, {'TAB_STACK_SESSION_TOKEN': 'previous-session',
+                           'WAYLAND_DISPLAY': 'obsolete-display', 'XDG_SESSION_TYPE': 'tty'}):
+            with self.subTest(caller=caller), patch.object(lifecycle.os, 'getpid', return_value=999999):
+                try:
+                    lifecycle.check_session(b, caller)
+                except ValueError as exc:
+                    self.fail(f'Live session status rejected an unrelated read-only caller: {exc}')
+        self.assertEqual(before, {p.name: p.read_bytes() for p in b.runtime.iterdir()})
+        self.assertEqual(len(b.calls), calls)
+        # Permission to read status never grants permission to register readiness.
+        with self.assertRaises(ValueError): lifecycle.ready_session(b, {})
+
+    def test_status_refuses_stale_owner_compositor_peer_or_manager_environment(self):
+        b = self.backend
+        env = self.ready_record()
+        lifecycle.ready_session(b, env)
+        old_owner, old_compositor = b.owner, b.child_identity
+        for broken in ('owner', 'compositor', 'peer', 'manager'):
+            with self.subTest(broken=broken):
+                b.owner, b.child_identity = old_owner, old_compositor
+                b.peer_valid = True
+                b.manager = state.selected_environment(env)
+                if broken == 'owner': b.owner = dataclasses.replace(old_owner, start_ticks=999)
+                elif broken == 'compositor': b.child_identity = dataclasses.replace(old_compositor, start_ticks=999)
+                elif broken == 'peer': b.peer_valid = False
+                else: b.manager['DISPLAY'] = ':foreign'
+                with self.assertRaises(ValueError): lifecycle.check_session(b, env)
+
+    def test_status_refuses_a_malformed_readiness_environment(self):
+        b = self.backend
+        env = self.ready_record()
+        lifecycle.ready_session(b, env)
+        path = b.runtime / 'ready.json'
+        value = state.read_private_json(path)
+        value['environment'] = 'not-an-environment'
+        state.write_private_json(path, value)
+        with self.assertRaises(ValueError): lifecycle.check_session(b, env)
+
     def test_nonfatal_systemd_import_failure_is_not_readiness_and_dbus_is_cleaned(self):
         env = self.ready_record()
         b = self.backend
