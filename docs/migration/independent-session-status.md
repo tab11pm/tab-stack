@@ -77,8 +77,11 @@ reload, start/stop services or log out. The supplied output confirms host tests,
 offline systemd and the same baseline QML diagnostics. Elephant remains active
 from its legacy user unit; both old graphical targets and Omarchy sleep-lock are
 inactive. The independent target has no fragment yet, as expected before install.
-TypeScript and native logout output were absent from the supplied excerpt and
-remain unconfirmed. The private recipe now prints explicit compiler/final status
+The next operator report confirms native logout availability and absence of tsc.
+TypeScript remains unconfirmed. A private recipe downloads pinned TypeScript 5.9.3
+into isolated tool state, checks the npm registry SHA512 and runs only --noEmit;
+no system package or project dependency is installed. Agent DNS is unavailable,
+so operator execution is pending. The private recipe now prints explicit compiler/final status
 and disables the systemctl pager.
 
 User installation and a root-owned system entry require all prerequisites,
