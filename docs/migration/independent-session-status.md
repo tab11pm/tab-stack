@@ -19,7 +19,7 @@ this checklist supersedes their older pending/failure statements.
 | Launcher/file opening | Operator reported working widgets/app launch and browser photo opening. Explicit portal file-picker and per-process display ownership remain separate checks. |
 | Single compositor/panel/Elephant | Operator's read-only snapshot: one each. This is process-count evidence; panel display ownership remains separate. |
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
-| Polkit agent count | Inconclusive: snapshot counted zero verified agents and one unreadable process. The reader requires accessible /proc/PID/exe; zero is not proof of agent absence when metadata is inaccessible. Focused comm/UID/parent/exe-error evidence pending; no agent launched or restarted. |
+| Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
 | TSX reload | Pending operator window: target remains active, no duplicate processes or cleanup. No automatic reload. |
 | Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery; do not infer from restart=on-failure or trigger now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
@@ -30,8 +30,11 @@ this checklist supersedes their older pending/failure statements.
 
 The process/legacy-target snapshot described in
 [the session guide](../../dotfiles/docs/session.md#remaining-acceptance) now has
-the operator evidence above. Next safe action is a focused read-only polkit
-candidate snapshot to distinguish inaccessible executable metadata from absence.
+the operator evidence above. The focused polkit snapshot also confirms one named
+compositor child; the original reader's executable-access requirement explains
+its inconclusive count. There is no evidence requiring another agent launch or
+session transition. Next remaining lifecycle check is TSX reload in a separate
+operator window, with before/after readiness, units and process counts.
 It does not establish reload, crash recovery, locker behavior or clean-Arch
 portability. The sandbox's isolated process namespace and denied user bus explain
 why the agent cannot collect that snapshot itself; its status refusal is not a
