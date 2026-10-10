@@ -5,7 +5,10 @@ The scoped user component, two integration hooks and administrative login entry
 were installed with guarded backups. Monitor configuration and unrelated window
 switcher bindings were preserved. Initial native startup failed readiness; the
 confirmed environment parser defect was corrected while the operator remained
-in the legacy ShojiWM entry. A successful independent login is not yet recorded.
+in the legacy ShojiWM entry. The operator now reports a successful independent login: readiness PASS, own
+target active and all five desktop services running. The agent also observed
+the private runtime phase `ready`. Functional UI, cleanup/relogin, TSX reload
+and recovery checks remain separate pending acceptance items.
 
 ## Prepared behavior
 
@@ -130,3 +133,14 @@ user logins ended. Local PAM inspection confirmed su has no pam_systemd while
 SDDM includes it through system-login. The check now treats absent runtime as
 expected, checks installed unit files offline, and leaves live manager checks to
 the actual login. No runtime directory was manually created and PAM was not edited.
+
+## First successful independent login
+
+After the parser correction, the operator reported `Independent session
+readiness: PASS`, an active tab-stack-session.target and running Elephant plus
+all four portal services. Session type remains Wayland and DesktopNames remains
+ShojiWM by design. The private runtime record independently showed phase `ready`.
+This confirms first startup and readiness, rather than completion of the entire
+Arch migration. Panel/polkit process counts, launcher/file chooser behavior,
+legacy-target states, native logout cleanup, relogin, TSX reload and recovery
+are still pending observed checks.
