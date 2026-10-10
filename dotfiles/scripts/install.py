@@ -33,6 +33,8 @@ def main():
     if "session" in selected and len(selected) != 1:
         parser.error("Install session separately from legacy directory components")
     if selected == ("session",):
+        if args.apply and os.geteuid() == 0:
+            parser.error("Run as your desktop user, not root or sudo")
         from session_install import session_changes, apply_files
         reviewed = dict(item.rsplit("=", 1) for item in args.expect_existing)
         try:

@@ -42,8 +42,8 @@ python3 dotfiles/scripts/install.py --component session --target-home "$stage" -
 ```
 
 The default installer component list is unchanged. Session installation copies
-only two runtime modules, the launcher, the target, Elephant unit and four portal
-drop-ins. It makes no service calls. Run it separately from directory components.
+only two runtime modules, the terminal launcher, its Python user-site
+bootstrap, the target, Elephant unit and four portal drop-ins. It makes no service calls. Run it separately from directory components.
 Neither a desktop template nor a system login entry is installed by it.
 Before host writes, review the whole source diff independently.
 
@@ -66,7 +66,10 @@ systemctl --user show elephant.service xdg-desktop-portal.service \
 ```
 
 Proceed only after reviewing their provenance. Unknown units/drop-ins stop the
-migration. Once the old graphical login has ended, the operator can stop these
+migration. Runtime verifies exact hashes of owned user fragments/drop-ins and
+rejects any additional drop-in, including packaged overrides, until a separate
+source review defines a supported policy. Cached units requiring daemon-reload
+are refused. Once the old graphical login has ended, the operator can stop these
 known legacy services in the desktop user's own manager:
 
 ```bash
@@ -108,17 +111,23 @@ mode, numeric uid/gid, original checksum, backup checksum and installed checksum
 Backup directories are 700; original copies and manifests are 600. The source
 and installed files may differ outside the two migration hooks. The renderer
 writes a private entry under `$XDG_STATE_HOME/tab-stack/session/tab-stack.desktop`
-(or `~/.local/state/...`), with the installing user's absolute launcher path.
+(or `~/.local/state/...`), with a fixed `Exec=/usr/bin/python3 -P -m tab_stack_session start`. The bootstrap
+resolves the logged-in user's home and XDG configuration at runtime.
 It does not widen home permissions, restart services or start the target.
 
-Inspect the rendered Exec path and availability of its launcher/runtime helpers.
+Inspect the fixed rendered Exec command and availability of its user-site
+bootstrap, terminal launcher and runtime helpers. Python user-site imports must
+be enabled. After changing the system Python major/minor version or PYTHONUSERBASE,
+preview/reinstall the session component into that interpreter's new user site.
 Run `desktop-file-validate` on the rendered entry: this installed validator rejects
 `DesktopNames` as an extension. Record exactly that diagnostic and verify a
 scratch copy with only `DesktopNames=ShojiWM` removed; all standardized fields
-and the quoted Exec must validate. Keep DesktopNames in the actual SDDM entry.
-Exec quotes spaces and Unicode, escapes quotes/backslashes/dollars/backticks and
-literal percent fields. An executable path containing `=` or a line break is
-refused. No shell command substitution is used.
+and the fixed Exec must validate. Keep DesktopNames in the actual SDDM entry.
+The fixed command works with the installed SDDM 0.21 script's `exec $@` parsing;
+quoted executable paths do not. The source execution test uses a harmless helper
+with this exact consumer behavior, including homes with spaces, Unicode, quotes,
+backslashes, dollars, backticks and percent signs. No shell evaluation is used.
+The renderer rejects an input executable path containing `=` or a line break.
 
 ## Administrative entry installation
 
@@ -197,6 +206,8 @@ systemctl --user daemon-reload
 ```
 
 The tool validates every installed checksum and backup before restoring any
-file. It refuses later edits or symlinks. Previous files regain their recorded
+file. It refuses later edits or symlinks and rechecks each file immediately before
+restoring it. Concurrent conflicts remain untouched with a recovery-required
+manifest; do not retry blindly. Previous files regain their recorded
 mode; originally absent files are removed. Keep backups until relogin, logout,
 recovery and remaining greeter acceptance have been recorded.

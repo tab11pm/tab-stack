@@ -217,3 +217,115 @@ class LifecycleTests(unittest.TestCase):
             lifecycle.cleanup_session(b, b.owner)
         self.assertEqual(b.states, before)
         self.assertEqual(state.load_session(b.runtime).phase, 'failed-cleanup')
+
+    def test_nonfatal_systemd_import_failure_is_not_readiness_and_dbus_is_cleaned(self):
+        env = self.ready_record()
+        b = self.backend
+        b.import_sets_manager = False
+        with self.assertRaises(ValueError): lifecycle.ready_session(b, env)
+        self.assertEqual(b.states[TARGET], 'inactive')
+        self.assertEqual(b.activation['WAYLAND_DISPLAY'], 'wayland-test')
+        lifecycle.cleanup_session(b, b.owner)
+        self.assertTrue(all(value == '' for value in b.activation.values()))
+        self.assertFalse((b.runtime / 'owner.json').exists())
+
+    def test_interrupt_after_spawn_identity_is_published_then_cleaned(self):
+        import signal
+        b = self.backend
+        real = b.identity
+        b.ready_on_poll = False
+        fired = False
+        def interrupted_identity(pid):
+            nonlocal fired
+            if pid == b.child.pid and not fired:
+                fired = True
+                signal.raise_signal(signal.SIGTERM)
+            return real(pid)
+        b.identity = interrupted_identity
+        self.assertEqual(lifecycle.start_session(b, b.environment), 1)
+        self.assertEqual(b.child.status, -15)
+        self.assertFalse((b.runtime / 'owner.json').exists())
+        self.assertTrue(any(argv[:3] == ['systemctl', '--user', 'stop'] for argv, _ in b.calls))
+
+    def test_identity_read_failure_still_terminates_owned_unreaped_child(self):
+        b = self.backend
+        real = b.identity
+        b.identity = lambda pid: (_ for _ in ()).throw(OSError('proc unavailable')) if pid == b.child.pid else real(pid)
+        b.ready_on_poll = False
+        self.assertEqual(lifecycle.start_session(b, b.environment), 1)
+        self.assertEqual(b.child.status, -15)
+        self.assertFalse((b.runtime / 'owner.json').exists())
+
+    def test_cleanup_marker_cannot_be_overwritten_by_late_readiness(self):
+        env = self.ready_record()
+        b = self.backend
+        b.states['xdg-desktop-portal.service'] = 'active'
+        real = b.command
+        def mark_failed(argv, env=None, timeout=10):
+            result = real(argv, env, timeout)
+            if argv[:3] == ['systemctl', '--user', 'restart']:
+                record = state.load_session(b.runtime)
+                state.save_session(b.runtime, dataclasses.replace(record, phase='failed-cleanup'))
+            return result
+        b.command = mark_failed
+        with self.assertRaises(ValueError): lifecycle.ready_session(b, env)
+        self.assertEqual(state.load_session(b.runtime).phase, 'failed-cleanup')
+
+    def test_foreign_change_during_dbus_cleanup_is_not_unset_in_systemd(self):
+        env = self.ready_record()
+        b = self.backend
+        lifecycle.ready_session(b, env)
+        real = b.command
+        def change_manager(argv, env=None, timeout=10):
+            result = real(argv, env, timeout)
+            if argv[0] == 'dbus-update-activation-environment' and argv[1] != '--systemd':
+                b.manager['DISPLAY'] = ':foreign-new'
+            return result
+        b.command = change_manager
+        lifecycle.cleanup_session(b, b.owner)
+        self.assertEqual(b.manager.get('DISPLAY'), ':foreign-new')
+
+
+class EffectiveUnitTests(unittest.TestCase):
+    def setUp(self):
+        import shutil
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        home = Path(self.temp.name)
+        self.config = home / '.config'
+        shutil.copytree(ROOT / 'config/systemd/user', self.config / 'systemd/user')
+        self.backend = lifecycle.SystemBackend({'XDG_RUNTIME_DIR': str(home), 'XDG_CONFIG_HOME': str(self.config), 'XDG_SESSION_ID': '4'})
+        self.extra_unit = None
+        def command(argv, env=None, timeout=10):
+            name = argv[3]
+            path = self.config / 'systemd/user'
+            own = name in ('elephant.service', TARGET)
+            fragment = path / name if own else Path('/usr/lib/systemd/user') / name
+            drops = [] if own else [str(path / (name+'.d/tab-stack-session.conf'))]
+            if self.extra_unit == name: drops.append(str(path / (name+'.d/unreviewed.conf')))
+            return subprocess.CompletedProcess(argv, 0, 'LoadState=loaded\nNeedDaemonReload=no\nFragmentPath='+str(fragment)+'\nDropInPaths='+' '.join(drops)+'\nPartOf='+('' if name == TARGET else TARGET)+'\n', '')
+        import subprocess
+        self.backend.command = command
+
+    def test_reviewed_files_accepted_but_additional_dropins_refused(self):
+        self.backend.validate_units()
+        for unit in (*UNITS, TARGET):
+            self.extra_unit = unit
+            with self.subTest(unit=unit), self.assertRaises(ValueError):
+                self.backend.validate_units()
+
+    def test_modified_lease_fragment_or_dropin_refused(self):
+        for name in ('elephant.service', TARGET, 'xdg-desktop-portal.service.d/tab-stack-session.conf'):
+            path = self.config / 'systemd/user' / name
+            before = path.read_bytes()
+            path.write_bytes(before+b'\n# unreviewed modification\n')
+            with self.subTest(name=name), self.assertRaises(ValueError): self.backend.validate_units()
+            path.write_bytes(before)
+
+    def test_cached_units_requiring_reload_are_not_accepted(self):
+        real = self.backend.command
+        def stale(argv, env=None, timeout=10):
+            value = real(argv, env, timeout)
+            return type(value)(value.args, value.returncode, value.stdout.replace('NeedDaemonReload=no', 'NeedDaemonReload=yes'), value.stderr)
+        self.backend.command = stale
+        with self.assertRaises(ValueError): self.backend.validate_units()

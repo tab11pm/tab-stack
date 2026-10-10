@@ -41,6 +41,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sentinel.read_text(), 'custom monitors')
         expected = {'.local/bin/tab-stack-session', '.config/shojiwm/scripts/session_state.py', '.config/shojiwm/scripts/session_lifecycle.py', '.config/systemd/user/tab-stack-session.target', '.config/systemd/user/elephant.service'}
+        expected.add(f'.local/lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages/tab_stack_session.py')
         expected.update('.config/systemd/user/'+unit+'.d/tab-stack-session.conf' for unit in ('xdg-desktop-portal.service', 'xdg-desktop-portal-gtk.service', 'xdg-desktop-portal-wlr.service', 'xdg-desktop-portal-shojiwm.service'))
         actual = {str(p.relative_to(self.home)) for p in self.home.rglob('*') if p.is_file() and '.local/state/' not in str(p.relative_to(self.home)) and p != sentinel}
         self.assertEqual(actual, expected)
@@ -122,12 +123,59 @@ class InstallTests(unittest.TestCase):
             path.write_text(entry.replace('DesktopNames=ShojiWM\n', ''))
             standard = subprocess.run(['desktop-file-validate', str(path)], capture_output=True, text=True)
             self.assertEqual(standard.returncode, 0, standard.stdout + standard.stderr)
-            raw = next(line[5:] for line in entry.splitlines() if line.startswith('Exec='))
-            # Reverse Desktop Entry string escapes, then the quoted Exec argument.
-            value = raw.replace('\\\\', '\\')
-            arg = value[:-6][1:-1]
-            import re
-            decoded = re.sub(r'\\(["`$\\])', r'\1', arg).replace('%%', '%')
-            self.assertEqual(decoded, str(executable))
+            self.assertIn('Exec=/usr/bin/python3 -P -m tab_stack_session start\n', entry)
         for name in ('bad=path', 'bad\npath'):
             with self.assertRaises(ValueError): migration.render_desktop_entry(Path('/fixture') / name)
+
+    def test_session_entry_executes_through_sddm_consumer_with_unusual_home(self):
+        import shlex
+        for name in ('plain', 'space user', 'имя$quote"percent%back\\tick`'):
+            self.home = Path(self.temp.name) / name
+            self.home.mkdir()
+            result = self.invoke('--component', 'session', '--apply')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            helper = self.home / '.config/shojiwm/scripts/session_lifecycle.py'
+            helper.write_text('import json,sys; print(json.dumps(sys.argv[1:]))\n')
+            raw = next(line[5:] for line in migration.render_desktop_entry(self.home / '.local/bin/tab-stack-session').splitlines() if line.startswith('Exec='))
+            # SDDM 0.21 passes raw Exec as ONE arg; shipped session script does exec $@.
+            env = {**os.environ, 'HOME': str(self.home)}
+            for key in ('PYTHONPATH', 'PYTHONUSERBASE', 'PYTHONNOUSERSITE', 'XDG_CONFIG_HOME'):
+                env.pop(key, None)
+            launched = subprocess.run(['/bin/sh', '-c', 'exec $@', 'sddm-session', raw], env=env, text=True, capture_output=True)
+            self.assertEqual(launched.returncode, 0, launched.stderr)
+            self.assertEqual(json.loads(launched.stdout), ['start'])
+
+    def test_automatic_rollback_preserves_concurrent_user_edit(self):
+        a, b = self.old_profile()
+        real = transaction.atomic_write
+        def fail_after_edit(path, data, mode):
+            if path == b:
+                a.write_text('concurrent user edit')
+                raise OSError('fixture disk failure')
+            return real(path, data, mode)
+        with patch.object(transaction, 'atomic_write', fail_after_edit):
+            with self.assertRaises(OSError): migration.apply(self.home)
+        self.assertEqual(a.read_text(), 'concurrent user edit')
+        manifest = next((self.home / '.local/state/tab-stack/backups').glob('*/manifest.json'))
+        self.assertEqual(json.loads(manifest.read_text())['status'], 'recovery-required')
+
+    def test_explicit_rollback_rechecks_each_target_after_batch_preflight(self):
+        a, b = self.old_profile()
+        manifest = migration.apply(self.home)
+        real = transaction.restore
+        def intervene(entry):
+            real(entry)
+            if Path(entry['target']) == b:
+                a.write_text('concurrent second edit')
+        with patch.object(transaction, 'restore', intervene):
+            with self.assertRaises(ValueError): transaction.rollback(manifest)
+        self.assertEqual(a.read_text(), 'concurrent second edit')
+
+    def test_session_component_preserves_user_only_apply_guard(self):
+        import runpy
+        argv = ['install.py', '--component', 'session', '--target-home', str(self.home), '--apply']
+        with patch.object(sys, 'argv', argv), patch('os.geteuid', return_value=0):
+            with self.assertRaises(SystemExit) as outcome:
+                runpy.run_path(str(ROOT / 'scripts/install.py'), run_name='__main__')
+            self.assertEqual(outcome.exception.code, 2)
+        self.assertEqual(list(self.home.iterdir()), [])

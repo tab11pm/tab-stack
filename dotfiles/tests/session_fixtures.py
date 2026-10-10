@@ -42,6 +42,8 @@ class Backend:
         self.records = [{'Id': '4', 'User': str(os.getuid()), 'Type': 'wayland', 'Class': 'user', 'State': 'active', 'Leader': str(os.getpid())}]
         self.states = {unit: 'inactive' for unit in (*UNITS, TARGET)}
         self.manager = {}
+        self.activation = {}
+        self.import_sets_manager = True
         self.calls = []
         self.spawn_env = None
         self.fail_command = None
@@ -80,8 +82,11 @@ class Backend:
             if TARGET in argv:
                 for unit in UNITS:
                     self.states[unit] = 'inactive'
-        elif argv[:2] == ['dbus-update-activation-environment', '--systemd']:
-            self.manager.update(dict(item.split('=', 1) for item in argv[2:]))
+        elif argv[0] == 'dbus-update-activation-environment':
+            values = dict(item.split('=', 1) for item in argv[2 if argv[1] == '--systemd' else 1:])
+            self.activation.update(values)
+            if argv[1] == '--systemd' and self.import_sets_manager:
+                self.manager.update(values)
         elif argv[:3] == ['systemctl', '--user', 'unset-environment']:
             for key in argv[3:]:
                 self.manager.pop(key, None)
@@ -91,3 +96,6 @@ class Backend:
             raise AssertionError('Unexpected compositor command')
         self.spawn_env = dict(env)
         return self.child
+
+    def owns_unreaped_child(self, child):
+        return child is self.child and child.status is None

@@ -3,6 +3,8 @@
 from contextlib import contextmanager
 from dataclasses import replace
 import fcntl
+import hashlib
+import stat
 import os
 from pathlib import Path
 import secrets
@@ -24,6 +26,9 @@ READINESS_SECONDS = 90
 CLEANUP_SECONDS = 30
 COMMAND_SECONDS = 10
 
+# Digests of reviewed user units shipped alongside this runtime.
+OWNED_FILE_DIGESTS = {'tab-stack-session.target': '8812ec0af17544530964645be75b2f3f2ba087970b2b435aabbf84c6d8f90638', 'elephant.service': '705bce2c29fb522e7e9cad4a46f7432351d30374097cadd17457f0033aa5e674', 'xdg-desktop-portal.service.d/tab-stack-session.conf': 'ca0a19621666949da53abef999f00feac566cc821db3ab8f326c8f83679fb7ab', 'xdg-desktop-portal-gtk.service.d/tab-stack-session.conf': 'ca0a19621666949da53abef999f00feac566cc821db3ab8f326c8f83679fb7ab', 'xdg-desktop-portal-wlr.service.d/tab-stack-session.conf': 'ca0a19621666949da53abef999f00feac566cc821db3ab8f326c8f83679fb7ab', 'xdg-desktop-portal-shojiwm.service.d/tab-stack-session.conf': 'ca0a19621666949da53abef999f00feac566cc821db3ab8f326c8f83679fb7ab'}
+
 
 class SessionBackend(Protocol):
     runtime: Path
@@ -36,6 +41,7 @@ class SessionBackend(Protocol):
     def validate_units(self) -> None: ...
     def descendant(self, pid: int, ancestor: int) -> bool: ...
     def verify_peer(self, env: Mapping[str, str], compositor: OwnerIdentity) -> None: ...
+    def owns_unreaped_child(self, child: subprocess.Popen) -> bool: ...
 
 
 class SystemBackend:
@@ -46,6 +52,7 @@ class SystemBackend:
         self.runtime = root / 'tab-stack-session'
         self.environment = dict(env)
         self.deadline = None
+        self.children = {}
 
     def command(self, argv, env=None, timeout=COMMAND_SECONDS):
         if self.deadline is not None:
@@ -100,21 +107,31 @@ class SystemBackend:
         return selected
 
     def validate_units(self):
+        def checked_file(path, name):
+            info = path.lstat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or stat.S_IMODE(info.st_mode) != 0o644
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != OWNED_FILE_DIGESTS[name]):
+                raise ValueError(f'Unreviewed session file: {name}')
         expected = Path(self.environment.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))) / 'systemd/user'
         for name in (*SESSION_UNITS, SESSION_TARGET):
-            data = self.command(['systemctl', '--user', 'show', name, '-p', 'LoadState', '-p', 'FragmentPath', '-p', 'DropInPaths', '-p', 'PartOf'], None, COMMAND_SECONDS).stdout
+            data = self.command(['systemctl', '--user', 'show', name, '-p', 'LoadState', '-p', 'FragmentPath', '-p', 'DropInPaths', '-p', 'PartOf', '-p', 'NeedDaemonReload'], None, COMMAND_SECONDS).stdout
             values = dict(line.split('=', 1) for line in data.splitlines() if '=' in line)
+            if values.get('NeedDaemonReload') != 'no':
+                raise ValueError(f'Session unit requires daemon-reload: {name}')
             if values.get('LoadState') != 'loaded':
                 raise ValueError(f'Missing session unit: {name}')
             if name in ('elephant.service', SESSION_TARGET):
                 path = expected / name
-                if values.get('FragmentPath') != str(path) or path.is_symlink() or not path.is_file():
+                if values.get('FragmentPath') != str(path) or values.get('DropInPaths', ''):
                     raise ValueError(f'Unexpected session unit provenance: {name}')
+                checked_file(path, name)
             else:
                 fragment = Path(values.get('FragmentPath', ''))
                 dropin = expected / (name + '.d') / 'tab-stack-session.conf'
-                if fragment.parent != Path('/usr/lib/systemd/user') or dropin.is_symlink() or not dropin.is_file() or str(dropin) not in values.get('DropInPaths', '').split():
+                if fragment != Path('/usr/lib/systemd/user') / name or values.get('DropInPaths', '').split() != [str(dropin)]:
                     raise ValueError(f'Unexpected portal provenance: {name}')
+                checked_file(dropin, name + '.d/tab-stack-session.conf')
             if name != SESSION_TARGET and SESSION_TARGET not in values.get('PartOf', '').split():
                 raise ValueError(f'Missing session stop ownership: {name}')
 
@@ -135,7 +152,18 @@ class SystemBackend:
         verify_wayland_peer(env['WAYLAND_DISPLAY'], Path(self.environment['XDG_RUNTIME_DIR']), os.getuid(), compositor)
 
     def spawn(self, argv, env):
-        return subprocess.Popen(argv, env=dict(env))
+        child = subprocess.Popen(argv, env=dict(env))
+        self.children[child.pid] = child
+        return child
+
+    def owns_unreaped_child(self, child):
+        if self.children.get(child.pid) is not child or child.returncode is not None:
+            return False
+        try:
+            # WNOWAIT checks our direct child without freeing its PID for reuse.
+            return os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None
+        except (OSError, ChildProcessError):
+            return False
 
 
 def same_process(a: OwnerIdentity, b: OwnerIdentity) -> bool:
@@ -239,8 +267,11 @@ def ready_session(backend: SessionBackend, env: Mapping[str, str]) -> None:
             raise ValueError('Session is not awaiting readiness')
         backend.validate_units()
         # Record selected values BEFORE any import: partial import remains recoverable.
-        write_private_json(backend.runtime / 'ready.json', {'token': record.owner.token, 'environment': selected, 'ready': False})
+        before = backend.selected_manager_environment()
+        write_private_json(backend.runtime / 'ready.json', {'token': record.owner.token, 'environment': selected, 'manager_before': before, 'ready': False})
         run(backend, ['dbus-update-activation-environment', '--systemd', *[f'{key}={value}' for key, value in selected.items()]], deadline)
+        if backend.selected_manager_environment() != selected:
+            raise ValueError('Systemd did not receive the selected desktop environment')
         activated = tuple(unit for unit, status in backend.unit_states(SESSION_UNITS).items() if status != 'inactive')
         run(backend, ['systemctl', '--user', 'start', SESSION_TARGET], deadline)
         if activated:
@@ -249,13 +280,15 @@ def ready_session(backend: SessionBackend, env: Mapping[str, str]) -> None:
         if any(states.get(name) != 'active' for name in (*SESSION_UNITS, SESSION_TARGET)):
             raise ValueError('Session services did not become active')
         # Revalidate the lease after slow service jobs, before declaring readiness.
-        readiness_record(backend, env)
-        write_private_json(backend.runtime / 'ready.json', {'token': record.owner.token, 'environment': selected, 'ready': True})
+        live, _ = readiness_record(backend, env)
+        if live.phase != 'starting':
+            raise ValueError('Readiness lease is no longer starting')
+        write_private_json(backend.runtime / 'ready.json', {'token': record.owner.token, 'environment': selected, 'manager_before': before, 'ready': True})
         save_session(backend.runtime, replace(record, phase='ready'))
 
 
 def cleanup_session(backend: SessionBackend, owner: OwnerIdentity) -> None:
-    deadline = time.monotonic() + CLEANUP_SECONDS
+    deadline = min(time.monotonic() + CLEANUP_SECONDS, getattr(backend, 'deadline', None) or float('inf'))
     try:
         with budget(backend, deadline), private_lock(backend.runtime, 'operation.lock', deadline):
             record = load_session(backend.runtime)
@@ -278,10 +311,24 @@ def cleanup_session(backend: SessionBackend, owner: OwnerIdentity) -> None:
                     raise ValueError('Environment lease mismatch')
                 selected = selected_environment(values['environment'])
                 manager = backend.selected_manager_environment()
+                before = values.get('manager_before')
+                if not isinstance(before, dict) or any(key not in ENVIRONMENT_KEYS for key in before):
+                    raise ValueError('Missing independent D-Bus environment lease')
+                # D-Bus can succeed even when systemd import fails. Invalidate keys
+                # unchanged from pre-import OR still matching our selected values.
+                # A changed foreign manager value is preserved in both managers.
+                dbus_owned = [key for key in ENVIRONMENT_KEYS
+                              if manager.get(key) == selected[key] or manager.get(key) == before.get(key)]
                 owned = [key for key in ENVIRONMENT_KEYS if key in manager and manager[key] == selected[key]]
+                if dbus_owned:
+                    run(backend, ['dbus-update-activation-environment', *[f'{key}=' for key in dbus_owned]], deadline)
+                before_unset = backend.selected_manager_environment()
+                owned = [key for key in owned if before_unset.get(key) == selected[key]]
                 if owned:
-                    run(backend, ['dbus-update-activation-environment', *[f'{key}=' for key in owned]], deadline)
                     run(backend, ['systemctl', '--user', 'unset-environment', *owned], deadline)
+                after = backend.selected_manager_environment()
+                if any(key in after for key in owned):
+                    raise ValueError('Owned systemd environment remains after cleanup')
                 ready_path.unlink()
             (backend.runtime / 'owner.json').unlink()
     except Exception:
@@ -295,18 +342,20 @@ def cleanup_session(backend: SessionBackend, owner: OwnerIdentity) -> None:
         raise
 
 
-def stop_child(backend, child, identity):
+def stop_child(backend, child, identity, deadline):
     if child.poll() is not None:
         return
-    if identity is None or not current(backend, identity):
+    def owned():
+        return current(backend, identity) if identity is not None else backend.owns_unreaped_child(child)
+    if not owned():
         raise ValueError('Tracked compositor identity changed')
     child.terminate()
     try:
-        child.wait(timeout=5)
+        child.wait(timeout=min(5, max(0.001, deadline - time.monotonic())))
     except subprocess.TimeoutExpired:
-        if child.poll() is None and current(backend, identity):
+        if child.poll() is None and owned():
             child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=min(5, max(0.001, deadline - time.monotonic())))
         else:
             raise ValueError('Compositor identity changed during shutdown')
 
@@ -332,16 +381,28 @@ def start_session(backend: SessionBackend, env: Mapping[str, str]) -> int:
         child_identity = None
         status = 1
         previous_handlers = {}
+        creating_child = False
+        pending_signal = None
         def interrupted(signum, frame):
+            nonlocal pending_signal
+            if creating_child:
+                pending_signal = signum
+                return
             raise InterruptedError(f'Session interrupted by signal {signum}')
         try:
             for signum in (signal.SIGTERM, signal.SIGINT):
                 previous_handlers[signum] = signal.signal(signum, interrupted)
-            child = backend.spawn(['/usr/bin/shoji_wm', '--tty'], {**env, 'TAB_STACK_SESSION_TOKEN': owner.token})
-            child_identity = replace(backend.identity(child.pid), token=owner.token, session_id=session_id)
-            if child_identity.uid != owner.uid:
-                raise ValueError('Compositor UID mismatch')
-            save_session(backend.runtime, replace(record, compositor=child_identity))
+            creating_child = True
+            try:
+                child = backend.spawn(['/usr/bin/shoji_wm', '--tty'], {**env, 'TAB_STACK_SESSION_TOKEN': owner.token})
+                child_identity = replace(backend.identity(child.pid), token=owner.token, session_id=session_id)
+                if child_identity.uid != owner.uid:
+                    raise ValueError('Compositor UID mismatch')
+                save_session(backend.runtime, replace(record, compositor=child_identity))
+            finally:
+                creating_child = False
+            if pending_signal is not None:
+                raise InterruptedError(f'Session interrupted by signal {pending_signal}')
             while time.monotonic() < deadline:
                 exited = child.poll()
                 live = load_session(backend.runtime)
@@ -363,16 +424,33 @@ def start_session(backend: SessionBackend, env: Mapping[str, str]) -> int:
             # Repeated TERM must not interrupt bounded cleanup.
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
-            try:
+            failure = False
+            cleanup_deadline = time.monotonic() + CLEANUP_SECONDS
+            with budget(backend, cleanup_deadline):
                 if child is not None:
-                    stop_child(backend, child, child_identity)
-                cleanup_session(backend, owner)
-            except Exception as exc:
-                print(f'Session cleanup requires recovery: {type(exc).__name__}', file=sys.stderr)
+                    try:
+                        stop_child(backend, child, child_identity, cleanup_deadline)
+                    except Exception:
+                        failure = True
+                try:
+                    cleanup_session(backend, owner)
+                except Exception:
+                    failure = True
+            if failure:
+                # Even if service cleanup succeeded, an unconfirmed child blocks reuse.
+                try:
+                    if not (backend.runtime / 'owner.json').exists():
+                        save_session(backend.runtime, replace(record, compositor=child_identity, phase='failed-cleanup'))
+                    else:
+                        existing = load_session(backend.runtime)
+                        if existing.owner == owner:
+                            save_session(backend.runtime, replace(existing, phase='failed-cleanup'))
+                except (OSError, ValueError):
+                    pass
+                print('Session cleanup requires explicit recovery', file=sys.stderr)
                 status = 1
-            finally:
-                for signum, handler in previous_handlers.items():
-                    signal.signal(signum, handler)
+            for signum, handler in previous_handlers.items():
+                signal.signal(signum, handler)
         return status
 
 

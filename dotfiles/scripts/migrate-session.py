@@ -47,11 +47,11 @@ def render_desktop_entry(executable: Path) -> str:
     path = str(executable)
     if not executable.is_absolute() or any(char in path for char in '=\n\r\0'):
         raise ValueError('Desktop executable must be absolute and contain no = or line breaks')
-    # Exec quoting is decoded after the Desktop Entry string escape layer.
-    argument = ''.join('\\'+c if c in '\\"`$' else '%%' if c == '%' else c for c in path)
-    argument = '"'+argument+'" start'
-    argument = argument.replace('\\', '\\\\')
-    return (ROOT / 'system/session/tab-stack.desktop.in').read_text().replace('@TAB_STACK_SESSION_EXEC@', argument)
+    # SDDM 0.21 sends raw Exec as one argument to a script ending in exec $@.
+    # Use only fixed words: no quote parsing, variable substitution or private paths.
+    command = '/usr/bin/python3 -P -m tab_stack_session start'
+    return (ROOT / 'system/session/tab-stack.desktop.in').read_text().replace('@TAB_STACK_SESSION_EXEC@', command)
+
 
 
 def preview(home: Path, config: Path | None = None, state: Path | None = None):
@@ -86,6 +86,8 @@ def main():
     config = home / '.config' if args.target_home else Path(os.environ.get('XDG_CONFIG_HOME', str(home / '.config')))
     state = home / '.local/state' if args.target_home else Path(os.environ.get('XDG_STATE_HOME', str(home / '.local/state')))
     try:
+        if (args.apply or args.rollback) and os.geteuid() == 0:
+            raise ValueError("Run as your desktop user, not root or sudo")
         if args.rollback:
             rollback(args.rollback.absolute()); print('Guarded rollback completed; no services changed.')
         elif args.apply:
