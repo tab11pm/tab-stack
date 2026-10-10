@@ -349,3 +349,28 @@ the requested application and unlock check. The reported night-filter regression
 is accepted on this host; no repeat reload or lock cycle is needed for it.
 This confirmation does not establish full locker isolation, panel crash recovery
 or clean-Arch portability. Stage 1 acceptance and clean-Arch migration remain open.
+
+## Panel recovery scenario prepared
+
+Inspection of the installed configuration confirms a compositor-managed panel
+service with restart on failure and the Quickshell crash relaunch disabled.
+The locker launches as a detached process with its own configuration path and
+disables file watching during a secure lock. These are structural findings,
+not host recovery or isolation acceptance.
+
+A private operator probe is ready for the first, unlocked-desktop scenario.
+Its default mode is read-only. Explicit recovery mode records readiness,
+process identities and unit activation identities, then sends one failure
+signal only to the exact current compositor-owned main-panel process via pidfd.
+It refuses an existing locker, ambiguous/unreadable identities or missing
+prerequisites. It observes a single stable replacement panel and unchanged
+compositor, polkit, Elephant and unit state/activation identities. No automatic
+fallback launch, session restart, compositor reload or locker action is included.
+
+Six isolated safety/comparison tests pass, including rejecting a non-panel
+process without signalling it. The existing 60 session tests pass with one
+sandbox socket skip. The sandbox read-only probe refuses unavailable host
+ownership before any signal or observation file is created. Actual panel
+recovery and visual confirmation remain pending the operator run. A separate
+secure-lock scenario will follow successful unlocked recovery; this preparation
+does not close locker isolation or start clean-Arch testing.
