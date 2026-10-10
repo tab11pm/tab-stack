@@ -273,3 +273,13 @@ comparison proved only the read-only check function changed. No logout, reload,
 restart or other session operation was performed. Corrected host status output
 is still awaiting the operator's next read-only command; re-entry evidence and
 status-check evidence are recorded separately.
+
+## Corrected host status accepted
+
+The operator reran the read-only acceptance command in the current terminal:
+Independent session readiness PASS, own target active, Elephant and all four
+portal services active/running, Wayland/ShojiWM environment. Combined with the
+two reported successful logout/relogin cycles, this confirms the completed-login
+guard correction and the read-only caller correction on this host. No further
+transition is needed for those two regressions. Other migration acceptance items
+and a full clean-Arch installation remain separate outstanding work.
