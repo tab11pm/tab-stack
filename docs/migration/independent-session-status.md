@@ -21,7 +21,7 @@ this checklist supersedes their older pending/failure statements.
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
 | TSX reload | Operator host lifecycle PASS: readiness preserved, own services active, legacy targets inactive, same process PID/start identities and same unit states/MainPIDs/activation timestamps; one new successful reload event and zero failures. The operator also explicitly confirmed preserved windows, panel, Alt+Tab/MRU and monitor layout. Lifecycle and visual reload acceptance PASS; no repeat requested. |
-| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery. Operator reported night-filter interruption after lock; a scoped installed-config repair passed isolated regression checks, but its host reload/unlock behavior remains unobserved. Do not infer isolation from this fix or trigger a recovery scenario now. |
+| Panel crash/recovery and locker isolation | Pending a safe scenario and verified recovery. Operator confirmed the scoped night-filter repair works after unlock; isolated regression checks also pass. This does not establish complete locker isolation or panel crash recovery. Do not infer isolation from this fix or trigger a recovery scenario now. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
 | User rollback guards | Fresh staging rehearsal PASS with the two original backed-up integration files: later edit refused without partial restore, reverse-order rollback restored bytes/modes/ownership, added component files removed, MRU/monitor hook preserved. Live files unchanged. |
@@ -344,7 +344,8 @@ component dependencies. Deno type checking reports the same two pre-existing
 aquarium uniform-type errors on original and modified configurations, with no
 new diagnostics. Exact installed bytes and modes match the tested candidates.
 
-Host verification remains pending: one manual TSX reload is justified by this
-new code change, followed by enabling the filter if currently off and observing
-the next normal lock/unlock. No logout/relogin repeat is requested. Stage 1
-acceptance and clean-Arch migration remain open.
+The operator subsequently confirmed that the repair works on the desktop after
+the requested application and unlock check. The reported night-filter regression
+is accepted on this host; no repeat reload or lock cycle is needed for it.
+This confirmation does not establish full locker isolation, panel crash recovery
+or clean-Arch portability. Stage 1 acceptance and clean-Arch migration remain open.
