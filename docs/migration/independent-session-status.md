@@ -44,9 +44,16 @@ No minor findings were deferred. This is code review evidence, not host acceptan
   peer integration remains unverified until that test runs without skipping.
 - Offline systemd verification cannot create its sandbox lookup sockets. Cost:
   loader acceptance requires a host run before application.
-- TypeScript compiler was not found in the local environment. Cost: typecheck
-  remains a prerequisite before application. The actual Qt linter was found;
-  same-directory baseline comparison corrected an initial binary/path mismatch.
+- TypeScript was initially unavailable. The operator downloaded private pinned
+  TypeScript 5.9.3 with registry SHA512 verification. All six reported errors
+  reproduced at the original base and were corrected in publication source:
+  mapped scalar aquarium uniforms, an explicit snow vec4, numeric rectangle
+  reads and parent-ID annotation. Full strict `tsc --noEmit` now exits zero.
+  Real installed ShojiWM signals also passed an update/reset probe for the
+  mapped uniform pair. Cost: GPU rendering remains a separate host check;
+  these three source files were not copied over installed configuration.
+  The actual Qt linter was found; same-directory baseline comparison corrected
+  an initial binary/path mismatch.
 - Only services activated during owned startup are restarted after environment
   import. Cost: activation races still need host characterization; new services
   avoid an unnecessary second start.
@@ -64,7 +71,8 @@ No minor findings were deferred. This is code review evidence, not host acceptan
   recovery were set aside by the reviewer for actual host acceptance. Cost:
   their runtime contracts remain unproven by source checks.
 - Native sockets, systemd loader and TypeScript were set aside as unavailable
-  verification gates. Cost: dependencies cannot yet be called validated.
+  verification gates. Cost: those gates required separate host/tool evidence, now obtained; live
+  lifecycle acceptance remains pending.
 - The privileged operation was set aside until the concrete host destination and
   prerequisites can be checked. Cost: administrative installation is unfinished.
 
@@ -78,11 +86,12 @@ offline systemd and the same baseline QML diagnostics. Elephant remains active
 from its legacy user unit; both old graphical targets and Omarchy sleep-lock are
 inactive. The independent target has no fragment yet, as expected before install.
 The next operator report confirms native logout availability and absence of tsc.
-TypeScript remains unconfirmed. A private recipe downloads pinned TypeScript 5.9.3
-into isolated tool state, checks the npm registry SHA512 and runs only --noEmit;
-no system package or project dependency is installed. Agent DNS is unavailable,
-so operator execution is pending. The private recipe now prints explicit compiler/final status
-and disables the systemctl pager.
+The pinned private compiler is now available and full source typecheck passes
+after the baseline fixes described above. No system package or project dependency
+was installed. Fresh session tests still report 47 total with the one sandbox
+socket skip; the earlier unsandboxed operator run closes that socket gate. The
+private read-only recipe uses the verified compiler when no global tsc exists,
+prints explicit final status and disables the systemctl pager.
 
 User installation and a root-owned system entry require all prerequisites,
 fresh backups and a reviewed concrete recipe. Then observe one panel/polkit/

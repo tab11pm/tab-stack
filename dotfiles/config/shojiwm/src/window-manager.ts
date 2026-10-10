@@ -1329,7 +1329,7 @@ export class HybridWindowManager {
 
     // An anchored avatar can have a very large transparent client whose
     // centre lies on another output. Its support owns the output instead.
-    const monitor = preferredMonitor ?? this.outputNameAt(x + rect.width / 2, y + rect.height / 2);
+    const monitor = preferredMonitor ?? this.outputNameAt(x + read(rect.width) / 2, y + read(rect.height) / 2);
     if (!monitor || monitor === workspace.monitor) {
       workspace.syncFloatingWindowRect(window, rect);
       workspace.syncWindowVisibleOutputs(window);
@@ -1996,7 +1996,7 @@ export class HybridWindowManager {
     while (current && !visited.has(current.id)) {
       if (current.state[WINDOW_STATE_PINNED]()) return true;
       visited.add(current.id);
-      const parentId = current.parentId();
+      const parentId: string | undefined = current.parentId();
       current = parentId ? this.findWindowById(parentId) : undefined;
     }
     return false;
