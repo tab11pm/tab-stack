@@ -15,8 +15,9 @@ COMPONENTS = ("shojiwm", "shoji-shell", "walker", "elephant", "ghostty", "portal
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="write files; default only prints the plan")
-    parser.add_argument("--component", choices=COMPONENTS, action="append", help="repeat to select components; default: all")
+    parser.add_argument("--component", choices=(*COMPONENTS, "session"), action="append", help="repeat to select components; default: all")
     parser.add_argument("--target-home", type=Path, help="stage into an isolated home; ignore XDG directory overrides")
+    parser.add_argument("--expect-existing", action="append", default=[], metavar="PATH=SHA256", help="reviewed checksum for an existing session file")
     args = parser.parse_args()
     home = args.target_home.resolve() if args.target_home else Path.home()
     config = home / ".config" if args.target_home else Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
@@ -28,7 +29,24 @@ def main():
         if path == ROOT or ROOT.is_relative_to(path) and path != home:
             parser.error("XDG targets must not contain the source checkout")
     plan = []
-    for name in dict.fromkeys(args.component or COMPONENTS):
+    selected = tuple(dict.fromkeys(args.component or COMPONENTS))
+    if "session" in selected and len(selected) != 1:
+        parser.error("Install session separately from legacy directory components")
+    if selected == ("session",):
+        from session_install import session_changes, apply_files
+        reviewed = dict(item.rsplit("=", 1) for item in args.expect_existing)
+        try:
+            changes = session_changes(ROOT, home, config, reviewed)
+            for target in changes:
+                print(f"session -> {target}")
+            if args.apply:
+                print(f"Session manifest: {apply_files(changes, state / 'tab-stack/backups')}")
+            else:
+                print("Preview only; no files or services changed.")
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        return
+    for name in selected:
         if name == "portals":
             plan.append((ROOT / "config/xdg-desktop-portal/shojiwm-portals.conf", config / "xdg-desktop-portal/shojiwm-portals.conf"))
         elif name == "icons":
