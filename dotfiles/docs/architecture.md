@@ -65,3 +65,10 @@ Ghostty is the terminal target for launcher commands and the optional Codex sess
 chooser. The desktop session widget copies resume commands to the clipboard. System
 applications, browser profiles, network credentials, model/provider settings and
 GPU Screen Recorder preferences are outside the distribution.
+
+## Optional session ownership
+
+The [independent session](session.md) adds a token-gated readiness helper, a Python
+parent waiting for ShojiWM, and `tab-stack-session.target` with five explicit user
+services. Panel and polkit ownership remain in ShojiWM. Legacy startup keeps its
+existing portal script; TSX reload does not terminate the managed session.

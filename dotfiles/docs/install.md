@@ -130,3 +130,9 @@ until satisfied. No automatic removal command deletes your current configuration
 Restoring user files does not downgrade system ShojiWM or undo dependency packages.
 Keep your previous system package if you need that rollback; the fork's system
 installer and your package manager own those files.
+
+## Optional managed session
+
+See [independent session deployment and recovery](session.md) for the explicit
+`--component session` installer, narrow migration, first-login prerequisites and
+separate administrative login entry. It is excluded from default installation.
