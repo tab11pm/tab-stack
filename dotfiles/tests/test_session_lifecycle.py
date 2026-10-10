@@ -50,6 +50,32 @@ import session_lifecycle as lifecycle
 from session_fixtures import Backend, TARGET
 
 
+class ManagerEnvironmentTests(unittest.TestCase):
+    def parse(self, output):
+        import subprocess
+        backend = lifecycle.SystemBackend.__new__(lifecycle.SystemBackend)
+        backend.command = lambda *args: subprocess.CompletedProcess(args[0], 0, output, '')
+        return backend.selected_manager_environment()
+
+    def test_systemd_values_decode_without_shell_execution_or_unrelated_parsing(self):
+        for encoded, expected in [
+            ("$'wayland;xcb'", 'wayland;xcb'),
+            (r"$'quote\' slash\\ hex\x3b octal\073'", "quote' slash\\ hex; octal;"),
+            ("$'путь $(touch /not-executed)'", 'путь $(touch /not-executed)'),
+            ("$''", ''),
+            ("'wayland;xcb'", 'wayland;xcb'),
+            ('wayland', 'wayland'),
+        ]:
+            with self.subTest(encoded=encoded):
+                self.assertEqual(self.parse('UNRELATED=$\'unterminated\nQT_QPA_PLATFORM='+encoded),
+                                 {'QT_QPA_PLATFORM': expected})
+
+    def test_malformed_selected_dollar_quoted_value_is_refused(self):
+        for value in ("$'unterminated", "$'x'; touch /not-executed", "$'x' + 1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.parse('QT_QPA_PLATFORM='+value)
+
+
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -61,6 +87,29 @@ class LifecycleTests(unittest.TestCase):
         state.prepare_runtime(b.runtime)
         state.save_session(b.runtime, state.SessionRecord(b.owner, b.child_identity, 'starting', UNITS))
         return {**b.environment, 'TAB_STACK_SESSION_TOKEN': b.owner.token}
+
+    def test_systemd_dollar_quoted_platform_reaches_ready_and_cleans_up(self):
+        import subprocess
+        from types import MethodType
+        b = self.backend
+        b.environment['QT_QPA_PLATFORM'] = 'wayland;xcb'
+        env = self.ready_record()
+        real = b.command
+        def command(argv, env=None, timeout=10):
+            if argv == ['systemctl', '--user', 'show-environment']:
+                lines = [key + '=' + ("$'wayland;xcb'" if key == 'QT_QPA_PLATFORM' else value)
+                         for key, value in b.manager.items()]
+                return subprocess.CompletedProcess(argv, 0, '\n'.join(lines), '')
+            return real(argv, env, timeout)
+        b.command = command
+        b.selected_manager_environment = MethodType(lifecycle.SystemBackend.selected_manager_environment, b)
+        lifecycle.ready_session(b, env)
+        self.assertEqual(state.load_session(b.runtime).phase, 'ready')
+        self.assertTrue(all(value == 'active' for value in b.states.values()))
+        self.assertEqual(b.selected_manager_environment()['QT_QPA_PLATFORM'], 'wayland;xcb')
+        lifecycle.cleanup_session(b, b.owner)
+        self.assertFalse((b.runtime / 'owner.json').exists())
+        self.assertEqual(b.manager, {})
 
     def test_other_graphical_login_is_not_stopped(self):
         b = self.backend

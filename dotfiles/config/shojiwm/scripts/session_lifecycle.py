@@ -98,7 +98,19 @@ class SystemBackend:
         for line in result.stdout.splitlines():
             key, sep, value = line.partition('=')
             if sep and key in ENVIRONMENT_KEYS:
-                # show-environment shell-quotes values; parse one assignment without eval.
+                # systemctl emits dollar-single-quoted C escapes for shell metacharacters.
+                # shlex alone keeps the leading dollar, corrupting e.g. wayland;xcb.
+                # Decode only a string literal; never execute shell assignments.
+                if value.startswith("$'"):
+                    import ast
+                    try:
+                        decoded = ast.literal_eval(value[1:])
+                    except (ValueError, SyntaxError) as exc:
+                        raise ValueError('Malformed selected manager value') from exc
+                    if not isinstance(decoded, str):
+                        raise ValueError('Malformed selected manager value')
+                    selected[key] = decoded
+                    continue
                 import shlex
                 parsed = shlex.split(line)
                 if len(parsed) != 1:

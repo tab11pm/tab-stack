@@ -1,8 +1,11 @@
 # Independent session preparation status
 
-Date: 2026-10-10. Stage 1B is **pending deployment**, not accepted on the host.
-Publication source and isolated staging have been prepared. Installed compositor
-and shell configuration, user services and the system login entry were not changed.
+Date: 2026-10-10. Stage 1B is **installed, pending runtime acceptance**.
+The scoped user component, two integration hooks and administrative login entry
+were installed with guarded backups. Monitor configuration and unrelated window
+switcher bindings were preserved. Initial native startup failed readiness; the
+confirmed environment parser defect was corrected while the operator remained
+in the legacy ShojiWM entry. A successful independent login is not yet recorded.
 
 ## Prepared behavior
 
@@ -74,7 +77,8 @@ No minor findings were deferred. This is code review evidence, not host acceptan
   verification gates. Cost: those gates required separate host/tool evidence, now obtained; live
   lifecycle acceptance remains pending.
 - The privileged operation was set aside until the concrete host destination and
-  prerequisites can be checked. Cost: administrative installation is unfinished.
+  prerequisites can be checked. Cost: the separate administrative installation needed operator execution,
+  now reported and byte-verified; runtime acceptance remains unfinished.
 
 ## Pending host evidence
 
@@ -93,9 +97,36 @@ socket skip; the earlier unsandboxed operator run closes that socket gate. The
 private read-only recipe uses the verified compiler when no global tsc exists,
 prints explicit final status and disables the systemctl pager.
 
-User installation and a root-owned system entry require all prerequisites,
-fresh backups and a reviewed concrete recipe. Then observe one panel/polkit/
+User files and the root-owned system entry are now installed with private
+backups and verified bytes/modes. Remaining acceptance must observe one panel/polkit/
 Elephant, correct display values, working launcher/file picker, native logout
 cleanup and relogin. Record cold boot, clean-user installation, panel/locker
 recovery and guarded rollback separately. Remaining Stage 1A acceptance is not
 closed by this preparation.
+
+## Observed host failure and correction
+
+The first report came from the legacy ShojiWM entry, as confirmed by
+DESKTOP_SESSION and absence of the wrapper token. Later native startup created
+its ownership record and a pre-import lease, but stayed in `starting` with the
+target inactive. The operator experienced a black screen and returned to legacy
+ShojiWM. The documented 90-second readiness deadline can terminate the owned
+compositor after such a failure; no subsequent source check launched or closed
+the desktop.
+
+The operator's selected environment confirmed systemctl's dollar-single-quote
+format for QT_QPA_PLATFORM. The original shlex parsing retained the leading dollar
+and made the post-import equality check fail. A regression using the real parser
+in the readiness/cleanup path reproduced the refusal, then passed after safe
+string-literal decoding. No shell evaluation is used. Additional cases cover
+escaped quotes, backslashes, hex/octal escapes, Unicode, literal substitution
+text, malformed selected values and ignored unrelated assignments. Fresh suite:
+50 tests, 49 passed and one sandbox Unix socket skip. The corrected Python helper
+was installed through a single-file guarded transaction with a private backup.
+No TSX/QML changes, service operations or compositor restart accompanied that fix.
+
+The private pre-login check also wrongly required a runtime directory after all
+user logins ended. Local PAM inspection confirmed su has no pam_systemd while
+SDDM includes it through system-login. The check now treats absent runtime as
+expected, checks installed unit files offline, and leaves live manager checks to
+the actual login. No runtime directory was manually created and PAM was not edited.
