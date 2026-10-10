@@ -176,3 +176,22 @@ wrapper retains its old Python code. A guarded private recipe is prepared to
 update the single helper after native logout and normalize the old stopped lease
 without restarting a service. Installation and automatic next-session cleanup
 acceptance remain pending; a manual status normalization does not prove them.
+
+## Cleanup fix installed and relogin observed
+
+The operator applied the pinned one-helper update from TTY after the old wrapper
+exited. The recipe explicitly reset the stopped GTK portal failure status. The
+subsequent read-only snapshot showed all six units inactive, ownership metadata
+removed, old selected systemd values cleared and the user manager running. The
+operator then returned to the greeter and reported another successful tab-stack
+login: readiness PASS, own target active, all five desktop services running. The
+agent verified the installed helper matches the tested corrected source and the
+new private owner record is ready. Widget/app launch and browser file opening
+were also reported working during the earlier functional check.
+
+This confirms the guarded update, cleanup after that manual normalization and
+relogin. Automatic failed-unit normalization by the newly loaded wrapper has
+not yet been observed at its own logout. It can be recorded at the next normal
+exit, without another immediate test transition. Process counts, old-target
+states, TSX reload, panel/locker recovery and guarded rollback rehearsal remain
+separate pending checks; no full clean-Arch migration claim is made.
