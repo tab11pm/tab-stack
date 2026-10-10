@@ -175,7 +175,15 @@ QML logout запускает `python3 ../shojiwm/scripts/logout` через Qt-
 
 ## Handoff
 
-Спецификация 1Б согласована пользователем. План подготовлен для просмотра;
-runtime implementation, user-manager mutations и system entry installation
-ещё не выполнялись. Метод сохраняется: native с одним независимым review.
-После согласования этого плана начать execution в отдельном worktree.
+Source/staging tasks 1–6 are implemented in an isolated worktree. One independent
+whole-branch review found one Critical and four Important issues; regression
+tests reproduced each before a single fix pass. SDDM uses a fixed Python module
+Exec with an opt-in user-site bootstrap instead of the incompatible quoted
+absolute executable. Reviewed unit files are hash-checked and extra drop-ins
+are rejected. These decisions and their costs are recorded in the execution
+ledger and [acceptance status](../../migration/independent-session-status.md).
+
+Task 7 remains pending deployment: the actual Unix socket test, offline systemd
+loader and TypeScript gate need host evidence. Current installed configuration,
+user services and login entries have not been modified by this implementation.
+Runtime acceptance, relogin/cold boot and recovery still require observations.
