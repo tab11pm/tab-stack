@@ -22,7 +22,7 @@ DeepSeek reads a separate local key file after explicit opt-in.
 
 | Flag | Prerequisites and access after opt-in |
 | --- | --- |
-| `SHOJI_ENABLE_GITHUB=1` | `gh` logged into **your** account; reads notifications, PRs, issues and discussion replies. Does not mark notifications read. Writes a local cache. |
+| `SHOJI_ENABLE_GITHUB=1` | `gh` logged into **your** account; reads notifications, PRs, issues and discussion replies. Does not mark notifications read. Writes a local cache. Also enables the «GitHub · проекты» widget: your three most recently pushed repositories. |
 | `SHOJI_ENABLE_DEEPSEEK=1` | Your DeepSeek API key in a separate private file; polls balance, caches locally and estimates spend from observed decreases. Does not submit model requests. |
 | `SHOJI_ENABLE_LIMITS=1` | Node.js and your installed/authenticated Codex or Claude Code; Codex uses its local protocol adapter, Claude uses the local OAuth credential store and a five-minute shared cache. Missing providers show unavailable. CLI token refresh may update the CLI's own credential store. |
 | `SHOJI_ENABLE_SESSIONS=1` | Your local Codex/OpenCode session stores; reads titles and working-directory metadata. Clicking a session copies its resume command using `wl-copy`; it does not run it. Widget archiving writes its own local SQLite index. |

@@ -54,6 +54,7 @@ Scope {
         mask: Region {
             item: weatherLoader.item ? weatherLoader.item.attributionItem : null
             Region { item: githubLoader.active && githubLoader.enabled ? githubLoader : null }
+            Region { item: githubReposLoader.active && githubReposLoader.enabled ? githubReposLoader : null }
             Region { item: deepseekLoader.active && deepseekLoader.enabled ? deepseekLoader : null }
             Region { item: kolonkaLoader.active && kolonkaLoader.enabled ? kolonkaLoader : null }
             Region { item: activityLoader.active && activityLoader.enabled ? activityLoader : null }
@@ -123,6 +124,11 @@ Scope {
             id: githubLoader
             widgetId: "github"; output: root.output; transition: wallpaperTransition
             sourceComponent: GithubWidget {}
+        }
+        WidgetWaveLoader {
+            id: githubReposLoader
+            widgetId: "github-repos"; output: root.output; transition: wallpaperTransition
+            sourceComponent: GithubReposWidget {}
         }
         WidgetWaveLoader {
             id: sessionsLoader
