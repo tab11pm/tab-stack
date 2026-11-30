@@ -5,6 +5,8 @@ var catalog = [
     { id: "neko", label: "Котик", width: 210, height: 210 },
     { id: "github", label: "GitHub", width: 286, height: 330 },
     { id: "github-repos", label: "GitHub · проекты", width: 286, height: 200 },
+    { id: "ticktick", label: "TickTick · цели", width: 760, height: 300 },
+    { id: "ticktick-add", label: "TickTick · задача", width: 286, height: 130 },
     { id: "profile", label: "Профиль", width: 340, height: 300 },
     { id: "hermes", label: "Hermes", width: 480, height: 64 },
     { id: "deepseek", label: "DeepSeek API", width: 286, height: 190 },
