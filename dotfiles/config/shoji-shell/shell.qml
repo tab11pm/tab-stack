@@ -28,6 +28,8 @@ ShellRoot {
         || Quickshell.screens[0] || null
     property string panelScreen: ""
     property string panelPage: ""
+    // shortcut: kept in memory only, a shell restart falls back to the first preset.
+    property string layoutBeforeHide: ""
     property string shortcutsOutput: ""
     property bool shortcutManagerOpen: false
     property bool panelReady: false
@@ -104,6 +106,22 @@ ShellRoot {
         target: "widgets"
         function toggle(outputName: string): void { WidgetEditor.toggle(outputName); }
         function cancel(): void { WidgetEditor.cancel(); }
+        // Step through presets after "empty"; "empty" is reached only via hideToggle.
+        function cycle(step: int): void {
+            const ids = WidgetLayouts.layouts.map(value => value.id).filter(id => id !== "empty");
+            if (!ids.length) return;
+            const index = ids.indexOf(Wallpapers.layoutId);
+            const next = index < 0 ? (step > 0 ? 0 : ids.length - 1) : (index + step + ids.length) % ids.length;
+            Wallpapers.activateLayout(ids[next]);
+        }
+        function hideToggle(): void {
+            if (Wallpapers.layoutId !== "empty") {
+                root.layoutBeforeHide = Wallpapers.layoutId;
+                Wallpapers.activateLayout("empty");
+            } else if (!Wallpapers.activateLayout(root.layoutBeforeHide)) {
+                cycle(1);
+            }
+        }
         function status(): string {
             return JSON.stringify({ ready: CustomWidgetLayout.ready, busy: WidgetEditor.busy,
                 targetOutput: WidgetEditor.targetOutput, layouts: WidgetLayouts.layouts.length,

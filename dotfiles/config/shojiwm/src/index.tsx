@@ -443,8 +443,6 @@ const SHORTCUT_LABELS: Record<string, [string, string]> = {
   "toggle-focused-window-fullscreen-all-outputs": ["Полный экран на всех мониторах", "ОКНА"],
   "tile-focus-left-quick": ["Выбрать окно слева", "ОКНА"],
   "tile-focus-right-quick": ["Выбрать окно справа", "ОКНА"],
-  "tile-focus-left": ["Выбрать плитку слева", "ОКНА"],
-  "tile-focus-right": ["Выбрать плитку справа", "ОКНА"],
   "tile-move-left": ["Переместить плитку влево", "ОКНА"],
   "tile-move-right": ["Переместить плитку вправо", "ОКНА"],
   "window-move-workspace-prev": ["Переместить окно на предыдущий стол", "РАБОЧИЕ СТОЛЫ"],
@@ -456,6 +454,9 @@ const SHORTCUT_LABELS: Record<string, [string, string]> = {
   "desktop-voice-dictate": ["Диктовка с колонки", "ЗАПУСК И СИСТЕМА"],
   "activity-toggle": ["Пауза активности", "ЗАПУСК И СИСТЕМА"],
   "widget-layout-editor": ["Редактор виджетов", "ЗАПУСК И СИСТЕМА"],
+  "widget-layout-prev": ["Предыдущая раскладка виджетов", "ЗАПУСК И СИСТЕМА"],
+  "widget-layout-next": ["Следующая раскладка виджетов", "ЗАПУСК И СИСТЕМА"],
+  "widget-layout-hide": ["Скрыть/вернуть виджеты", "ЗАПУСК И СИСТЕМА"],
   "window-switcher-next": ["Следующее окно", "ОКНА"],
   "window-switcher-previous": ["Предыдущее окно", "ОКНА"],
 };
@@ -573,6 +574,17 @@ defineShortcut("widget-layout-editor", "Super+Ctrl+Shift+W", () => {
     "call", "widgets", "toggle", HYBRID_WINDOW_MANAGER.getCurrentMonitorName(),
   ] });
 });
+for (const [id, shortcut, ...args] of [
+  ["widget-layout-prev", "Super+Shift+Left", "cycle", "-1"],
+  ["widget-layout-next", "Super+Shift+Right", "cycle", "1"],
+  ["widget-layout-hide", "Super+Shift+D", "hideToggle"],
+]) {
+  defineShortcut(id, shortcut, () => {
+    COMPOSITOR.process.spawn({ command: [
+      "quickshell", "ipc", "--path", `${configHome}/shoji-shell`, "call", "widgets", ...args,
+    ] });
+  });
+}
 defineShortcut("shader-picker", "Super+Shift+W", () => {
   COMPOSITOR.process.spawn({ command: [
     "quickshell", "ipc", "--path", `${configHome}/shoji-shell`,
@@ -613,17 +625,11 @@ defineShortcut("tile-focus-left-quick", "Super+Left", () => {
 defineShortcut("tile-focus-right-quick", "Super+Right", () => {
   HYBRID_WINDOW_MANAGER.focusTile(1);
 });
-defineShortcut("tile-focus-left", "Super+Ctrl+Left", () => {
-  HYBRID_WINDOW_MANAGER.focusTile(-1);
-});
-defineShortcut("tile-focus-right", "Super+Ctrl+Right", () => {
-  HYBRID_WINDOW_MANAGER.focusTile(1);
-});
-defineShortcut("tile-move-left", "Super+Shift+Left", () => {
+defineShortcut("tile-move-left", "Super+Ctrl+Left", () => {
   HYBRID_WINDOW_MANAGER.moveFocusedTile(-1);
   scheduleWorkspaceBroadcast();
 });
-defineShortcut("tile-move-right", "Super+Shift+Right", () => {
+defineShortcut("tile-move-right", "Super+Ctrl+Right", () => {
   HYBRID_WINDOW_MANAGER.moveFocusedTile(1);
   scheduleWorkspaceBroadcast();
 });
