@@ -49,12 +49,15 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "shoji-shell"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        // Text fields in widgets (TickTick quick add) need keys; the mask keeps clicks elsewhere passing through.
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         color: "transparent"
         mask: Region {
             item: weatherLoader.item ? weatherLoader.item.attributionItem : null
             Region { item: githubLoader.active && githubLoader.enabled ? githubLoader : null }
             Region { item: githubReposLoader.active && githubReposLoader.enabled ? githubReposLoader : null }
+            Region { item: ticktickLoader.active && ticktickLoader.enabled ? ticktickLoader : null }
+            Region { item: ticktickAddLoader.active && ticktickAddLoader.enabled ? ticktickAddLoader : null }
             Region { item: deepseekLoader.active && deepseekLoader.enabled ? deepseekLoader : null }
             Region { item: kolonkaLoader.active && kolonkaLoader.enabled ? kolonkaLoader : null }
             Region { item: activityLoader.active && activityLoader.enabled ? activityLoader : null }
@@ -129,6 +132,16 @@ Scope {
             id: githubReposLoader
             widgetId: "github-repos"; output: root.output; transition: wallpaperTransition
             sourceComponent: GithubReposWidget {}
+        }
+        WidgetWaveLoader {
+            id: ticktickLoader
+            widgetId: "ticktick"; output: root.output; transition: wallpaperTransition
+            sourceComponent: TickTickGoalsWidget {}
+        }
+        WidgetWaveLoader {
+            id: ticktickAddLoader
+            widgetId: "ticktick-add"; output: root.output; transition: wallpaperTransition
+            sourceComponent: TickTickAddWidget {}
         }
         WidgetWaveLoader {
             id: sessionsLoader
