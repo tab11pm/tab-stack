@@ -248,6 +248,7 @@ Popup {
                     enabled: !root.busy
                     onSelected: widgetId => root.selectedId = widgetId
                     onMoved: (widgetId, outputName, localX, localY) => root.moveWidget(widgetId, outputName, localX, localY)
+                    onRemoved: widgetId => root.removeWidget(widgetId)
                 }
                 UiText {
                     text: root.selectedId ? (LayoutState.catalog.find(item => item.id === root.selectedId) || {}).label : "Выбери или добавь виджет"
