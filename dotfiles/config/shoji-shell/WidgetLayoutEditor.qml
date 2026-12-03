@@ -44,6 +44,22 @@ Popup {
             result.push({ name: selectedPlacement.output, label: selectedPlacement.output + " · не подключён" });
         return result;
     }
+    // "Без группы", every group of the layout, and a new one while the layout has room for it.
+    readonly property var groupOptions: {
+        const widgets = draft.layout.widgets;
+        const label = id => (LayoutState.catalog.find(item => item.id === id) || {}).label || id;
+        const result = [{ id: "", label: "Без группы" }];
+        for (const group of LayoutState.groupIds(widgets).sort((a, b) => a.slice(1) - b.slice(1)))
+            result.push({ id: group, label: groupName(group) + " · " + Object.keys(widgets).filter(id => widgets[id].group === group).map(label).join(", ") });
+        if (result.length <= LayoutState.maxGroups) result.push({ id: LayoutState.newGroup(widgets), label: "Новая группа" });
+        return result;
+    }
+    function groupName(group) { return "Группа " + group.slice(1); }
+    function setGroup(group) {
+        if (busy || protectedLayout || !selectedPlacement) return;
+        try { commitWidgets(LayoutState.setGroup(draft, selectedId, group || null)); error = ""; }
+        catch (failure) { error = failure.message; }
+    }
     function edit(layoutId) {
         if (busy) return;
         libraryDraft = LibraryState.validate(CustomWidgetLayout.document || LibraryState.load(null, WidgetLayouts.configuredLayouts));
@@ -209,6 +225,7 @@ Popup {
                     required property var modelData
                     readonly property bool added: !!root.draft.layout.widgets[modelData.id]
                     readonly property bool available: Settings.enabled(modelData.id)
+                    readonly property string group: (root.draft.layout.widgets[modelData.id] || {}).group || ""
                     width: catalogList.width; height: 74; radius: 8
                     color: root.selectedId === modelData.id ? Theme.hover : Theme.raised
                     border.width: root.selectedId === modelData.id ? 1 : 0
@@ -233,7 +250,10 @@ Popup {
                                 onClicked: root.removeWidget(row.modelData.id)
                             }
                         }
-                        UiText { visible: !row.available; text: "Интеграция отключена"; font.pixelSize: 9; color: Theme.muted }
+                        UiText {
+                            visible: text.length > 0; font.pixelSize: 9; color: Theme.muted
+                            text: [row.group ? root.groupName(row.group) : "", row.available ? "" : "Интеграция отключена"].filter(Boolean).join(" · ")
+                        }
                     }
                 }
             }
@@ -264,6 +284,14 @@ Popup {
                         Accessible.name: "Монитор для виджета"
                         onActivated: index => root.setPlacementField("output", root.outputOptions[index].name)
                     }
+                    UiText { text: "Группа"; font.pixelSize: 12; color: Theme.muted }
+                    ComboBox {
+                        Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: root.groupOptions; textRole: "label"
+                        currentIndex: root.selectedPlacement ? root.groupOptions.findIndex(item => item.id === (root.selectedPlacement.group || "")) : -1
+                        enabled: !root.protectedLayout
+                        Accessible.name: "Группа виджета"
+                        onActivated: index => root.setGroup(root.groupOptions[index].id)
+                    }
                     UiText { text: "По горизонтали"; font.pixelSize: 12; color: Theme.muted }
                     ComboBox {
                         Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: ["Слева", "По центру", "Справа"]
@@ -283,7 +311,7 @@ Popup {
                     UiText { text: "Смещение Y"; font.pixelSize: 12; color: Theme.muted }
                     SpinBox { Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; from: -100000; to: 100000; editable: true; value: root.selectedPlacement ? root.selectedPlacement.y : 0; Accessible.name: "Смещение по вертикали"; onValueModified: root.setPlacementField("y", value) }
                 }
-                UiText { Layout.fillWidth: true; text: root.protectedLayout ? "Создай или выбери раскладку для добавления виджетов." : "Home Zone — цельный блок. Каждый тип можно добавить один раз."; color: Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap }
+                UiText { Layout.fillWidth: true; text: root.protectedLayout ? "Создай или выбери раскладку для добавления виджетов." : "Home Zone — цельный блок. Каждый тип можно добавить один раз. Виджеты одной группы стоят в одном месте и переключаются вкладками."; color: Theme.muted; font.pixelSize: 11; wrapMode: Text.Wrap }
             }
         }
         UiText { Layout.fillWidth: true; visible: root.error.length > 0; text: root.error; color: Theme.danger; font.pixelSize: 12; wrapMode: Text.Wrap; Accessible.role: Accessible.AlertMessage }

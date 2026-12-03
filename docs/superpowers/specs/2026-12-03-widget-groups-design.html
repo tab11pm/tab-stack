@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Группы виджетов</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#d9d4c8;--acc:#2e7d6a;--soft:#e9f3ef;--warn:#b4532a;--screen:#3b3d44;--wid:#23252b;--widink:#ececef}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121317;--card:#1c1e22;--ink:#ececef;--mute:#a0a0aa;--line:#353840;--acc:#62c9a6;--soft:#1d2b27;--warn:#f0946a;--screen:#2a2c33;--wid:#0f1013;--widink:#ececef}}
+:root[data-theme="dark"]{--bg:#121317;--card:#1c1e22;--ink:#ececef;--mute:#a0a0aa;--line:#353840;--acc:#62c9a6;--soft:#1d2b27;--warn:#f0946a;--screen:#2a2c33;--wid:#0f1013;--widink:#ececef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:24px/1.5 system-ui,sans-serif}
+main{padding:40px 48px 96px}
+h1{font-size:54px;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h2{font-size:38px;margin:72px 0 20px}
+p{margin:0 0 18px;max-width:none}
+.sub{color:var(--mute);font-size:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:24px}
+.card h3{font-size:28px;margin:0 0 10px}
+.pick{border:3px solid var(--acc)}
+.tag{display:inline-block;font-size:20px;font-weight:700;padding:2px 14px;border-radius:99px;background:var(--acc);color:var(--card);margin-left:10px;vertical-align:middle}
+.no{color:var(--mute)}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,sans-serif;fill:var(--widink)}
+ol,ul{margin:0;padding-left:34px}li{margin-bottom:14px}
+.check{border-left:8px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+code{font:.88em ui-monospace,monospace;background:color-mix(in srgb,var(--line) 55%,transparent);padding:2px 8px;border-radius:6px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:24px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-size:21px;text-transform:uppercase;letter-spacing:.04em}
+</style></head><body><main>
+
+<h1>Группы виджетов: несколько виджетов в одном месте</h1>
+<p class="sub">Сделано и установлено на рабочий стол 2026-12-03. Полный текст: <code>docs/superpowers/specs/2026-12-03-widget-groups-design.md</code></p>
+
+<h2>Идея одной картинкой</h2>
+<p>Представь папку с вкладками-разделителями. Места на столе она занимает как один лист, а внутри несколько. Потянул за вкладку — сверху оказался другой лист.</p>
+<div class="card">
+<svg viewBox="0 0 1600 560" role="img" aria-label="Слева два виджета занимают два места. Справа они в одной группе с вкладками и занимают одно место.">
+  <text x="20" y="40" font-size="30" font-weight="700" style="fill:var(--ink)">Сейчас: два места</text>
+  <rect x="20" y="60" width="720" height="470" rx="14" style="fill:var(--screen)"/>
+  <rect x="50" y="100" width="290" height="200" rx="12" style="fill:var(--wid)"/>
+  <text x="74" y="150" font-size="28" font-weight="700">Лимиты AI</text>
+  <rect x="74" y="180" width="220" height="14" rx="7" style="fill:var(--acc)"/>
+  <rect x="74" y="215" width="150" height="14" rx="7" style="fill:var(--mute)"/>
+  <rect x="50" y="320" width="340" height="190" rx="12" style="fill:var(--wid)"/>
+  <text x="74" y="370" font-size="28" font-weight="700">Сессии</text>
+  <rect x="74" y="400" width="270" height="14" rx="7" style="fill:var(--mute)"/>
+  <rect x="74" y="435" width="230" height="14" rx="7" style="fill:var(--mute)"/>
+
+  <text x="800" y="300" font-size="60" style="fill:var(--mute)">→</text>
+
+  <text x="880" y="40" font-size="30" font-weight="700" style="fill:var(--ink)">С группой: одно место</text>
+  <rect x="880" y="60" width="700" height="470" rx="14" style="fill:var(--screen)"/>
+  <rect x="910" y="96" width="340" height="50" rx="12" style="fill:var(--wid)"/>
+  <text x="930" y="130" font-size="24" font-weight="700" style="fill:var(--acc)">Лимиты AI</text>
+  <text x="1090" y="130" font-size="24" style="fill:var(--mute)">Сессии</text>
+  <rect x="910" y="158" width="340" height="200" rx="12" style="fill:var(--wid)"/>
+  <text x="934" y="208" font-size="28" font-weight="700">Лимиты AI</text>
+  <rect x="934" y="238" width="270" height="14" rx="7" style="fill:var(--acc)"/>
+  <rect x="934" y="273" width="180" height="14" rx="7" style="fill:var(--mute)"/>
+  <rect x="910" y="380" width="640" height="120" rx="12" fill="none" stroke-dasharray="10 10" stroke-width="3" style="stroke:var(--mute)"/>
+  <text x="1230" y="450" font-size="26" text-anchor="middle" style="fill:var(--mute)">место освободилось</text>
+</svg>
+</div>
+
+<h2>Как переключать</h2>
+<div class="grid">
+  <div class="card"><h3>Клик по вкладке</h3><p>Над группой узкая полоска с названиями. Нажал «Сессии» — показались сессии.</p></div>
+  <div class="card"><h3>Колёсико над полоской</h3><p>Навёл мышь на полоску и покрутил — виджеты идут по кругу.</p></div>
+  <div class="card"><h3>Что с теми, кого не видно</h3><p>Они спят: выгружены из памяти и ничего не обновляют. Открыл вкладку — виджет просыпается и через мгновение подтягивает данные. Недописанный текст в спящем виджете пропадает.</p></div>
+</div>
+
+<h2>Одинаковая ширина в группе</h2>
+<p>Ты попросил, чтобы виджеты в группе были одного размера. Правило простое: все берут ширину самого широкого. Высота у каждого остаётся своя.</p>
+<div class="card">
+<svg viewBox="0 0 1600 420" role="img" aria-label="Hermes шириной 480 и задача TickTick шириной 286. В группе задача растягивается до 480.">
+  <text x="20" y="40" font-size="28" font-weight="700" style="fill:var(--ink)">Отдельно</text>
+  <rect x="20" y="70" width="480" height="64" rx="12" style="fill:var(--wid)"/>
+  <text x="44" y="112" font-size="26">Hermes · 480</text>
+  <rect x="20" y="170" width="286" height="130" rx="12" style="fill:var(--wid)"/>
+  <text x="44" y="245" font-size="26">Задача · 286</text>
+
+  <text x="640" y="200" font-size="60" style="fill:var(--mute)">→</text>
+
+  <text x="780" y="40" font-size="28" font-weight="700" style="fill:var(--ink)">В группе: вкладка «Hermes»</text>
+  <rect x="780" y="70" width="480" height="64" rx="12" style="fill:var(--wid)"/>
+  <text x="804" y="112" font-size="26">Hermes · 480</text>
+  <text x="780" y="210" font-size="28" font-weight="700" style="fill:var(--ink)">В группе: вкладка «Задача»</text>
+  <rect x="780" y="240" width="480" height="130" rx="12" style="fill:var(--wid)"/>
+  <text x="804" y="315" font-size="26">Задача · стала 480</text>
+  <rect x="1066" y="240" width="194" height="130" rx="12" fill="none" stroke-width="4" stroke-dasharray="10 8" style="stroke:var(--acc)"/>
+  <text x="1290" y="315" font-size="24" style="fill:var(--acc)">+194 в ширину</text>
+</svg>
+</div>
+<p style="margin-top:18px">Исключения: «Котик» остаётся квадратным, Hermes остаётся шириной 480. Как каждый настоящий виджет выглядит растянутым, на живом столе я не видел — посмотри после установки.</p>
+
+<h2>Где создавать группы</h2>
+<p>В том же окне «Раскладки и виджеты». У выбранного виджета появится строка «Группа».</p>
+<div class="card">
+<svg viewBox="0 0 1600 500" role="img" aria-label="Окно раскладок: справа у выбранного виджета новая строка Группа с выпадающим списком.">
+  <rect x="20" y="20" width="1560" height="460" rx="16" style="fill:var(--wid)"/>
+  <text x="50" y="72" font-size="30" font-weight="700">Раскладки и виджеты</text>
+  <rect x="50" y="100" width="330" height="80" rx="10" style="fill:var(--screen)"/>
+  <text x="70" y="136" font-size="24">Лимиты AI</text>
+  <text x="70" y="166" font-size="20" style="fill:var(--acc)">Группа 1</text>
+  <rect x="50" y="192" width="330" height="80" rx="10" style="fill:var(--screen)"/>
+  <text x="70" y="228" font-size="24">Сессии</text>
+  <text x="70" y="258" font-size="20" style="fill:var(--acc)">Группа 1</text>
+  <rect x="50" y="284" width="330" height="80" rx="10" style="fill:var(--screen)"/>
+  <text x="70" y="332" font-size="24">Музыка</text>
+
+  <rect x="420" y="100" width="560" height="350" rx="10" style="fill:var(--screen)"/>
+  <text x="440" y="136" font-size="20" style="fill:var(--mute)">схема монитора</text>
+  <rect x="470" y="170" width="150" height="100" rx="6" style="fill:var(--wid)"/>
+  <rect x="460" y="160" width="150" height="100" rx="6" stroke-width="3" style="fill:var(--wid);stroke:var(--acc)"/>
+  <text x="535" y="218" font-size="20" text-anchor="middle">Лимиты AI</text>
+  <text x="640" y="218" font-size="20" style="fill:var(--mute)">← две плитки стопкой</text>
+
+  <text x="1020" y="140" font-size="24" style="fill:var(--mute)">Монитор</text>
+  <rect x="1230" y="108" width="320" height="46" rx="8" style="fill:var(--screen)"/>
+  <text x="1250" y="140" font-size="22">Главный экран</text>
+  <text x="1020" y="212" font-size="24" font-weight="700" style="fill:var(--acc)">Группа</text>
+  <rect x="1230" y="180" width="320" height="46" rx="8" stroke-width="3" style="fill:var(--screen);stroke:var(--acc)"/>
+  <text x="1250" y="212" font-size="22">Группа 1 · Сессии</text>
+  <rect x="1230" y="232" width="320" height="150" rx="8" style="fill:var(--screen)"/>
+  <text x="1250" y="268" font-size="22">Без группы</text>
+  <text x="1250" y="312" font-size="22" style="fill:var(--acc)">Группа 1 · Сессии</text>
+  <text x="1250" y="356" font-size="22">Новая группа</text>
+</svg>
+</div>
+<ul style="margin-top:22px">
+  <li>Двигаешь один виджет группы — двигается вся группа.</li>
+  <li>«Убрать» вынимает виджет из раскладки и из группы.</li>
+  <li>Каждый виджет по-прежнему можно добавить один раз.</li>
+</ul>
+
+<h2>Какие были варианты</h2>
+<div class="grid">
+  <div class="card pick"><h3>Метка группы у виджета <span class="tag">выбрал</span></h3><p>Виджет остаётся на своём месте в коде, ему только дописывается «я из группы 1». Волна смены раскладок, клики и окно Hermes не трогаются. Старые файлы раскладок открываются как раньше.</p></div>
+  <div class="card"><h3 class="no">Виджет-коробка</h3><p>Новый виджет, внутри которого лежат другие. Пришлось бы переделывать волну и клики, а Hermes — отдельное окно, в коробку не влезает.</p></div>
+  <div class="card"><h3 class="no">Раскладки как страницы</h3><p>Кода ноль, но листается весь экран целиком. Место рядом с остальными виджетами не экономит.</p></div>
+</div>
+
+<h2>Чего не будет в первой версии</h2>
+<div class="card wrap"><table>
+<tr><th>Не делаю</th><th>Почему</th></tr>
+<tr><td>Свайп мышью по самому виджету</td><td>Спорит с прокруткой списков и кликами внутри виджета</td></tr>
+<tr><td>Листание всего экрана</td><td>Это уже делают раскладки и их хоткеи</td></tr>
+<tr><td>Автопрокрутка, хоткеи вкладок, свои названия групп</td><td>Не просил; легко добавить позже</td></tr>
+<tr><td>Группы во встроенных пресетах</td><td>Только в своих раскладках; пресет при правке и так становится своим</td></tr>
+</table></div>
+
+<h2>Проверь это</h2>
+<div class="card check">
+<p>Это я решил сам. Скажи, если что-то не так.</p>
+<ol>
+  <li><b>Вкладки вместо свайпа.</b> Переключение — клик по названию и колёсико над полоской. Свайпа по телу виджета нет.</li>
+  <li><b>Ширина по самому широкому, высота своя.</b> Hermes останется низким, задача TickTick — выше.</li>
+  <li><b>Вкладка не запоминается</b> после перезапуска панели: откроется первая.</li>
+  <li><b>Порядок вкладок</b> — в каком порядке добавлял. Кнопок «влево/вправо» нет.</li>
+  <li><b>Названия групп</b> автоматические: «Группа 1», «Группа 2».</li>
+  <li><b>Hermes в группе только прячется, а не засыпает:</b> иначе пропадал бы начатый чат. Остальные спрятанные виджеты спят, как ты просил.</li>
+  <li><b>Полоска вкладок стоит на месте группы,</b> а виджеты отодвигаются от неё на 36 px. Поэтому полоска не прыгает, когда виджеты разной высоты, и не попадает под верхнюю панель. На схеме в окне раскладок этот сдвиг не показан.</li>
+  <li><b>Не больше шести групп</b> в одной раскладке. Седьмую окно не даст создать.</li>
+  <li><b>Hermes не меняет ширину</b> под группу: это отдельное окно со своей вёрсткой.</li>
+  <li><b>Проверял без живого стола:</b> логику — тестами, полоску и окно раскладок — в невидимом запуске панели с заглушками. Волну смены раскладок и клики по настоящим виджетам проверишь ты после установки.</li>
+</ol>
+</div>
+
+</main></body></html>

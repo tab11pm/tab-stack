@@ -50,7 +50,7 @@ ShellRoot {
     property bool statsReady: false
     property var game: ({})
     property double gameAt: 0
-    readonly property bool processStatsWanted: Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home")
+    readonly property bool processStatsWanted: Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home")
     onProcessStatsWantedChanged: {
         if (statsReady && statsProcess && statsProcess.running)
             statsProcess.write(JSON.stringify({ processes: processStatsWanted }) + "\n");
@@ -128,7 +128,7 @@ ShellRoot {
                 primary: WidgetLayouts.primaryOutputName,
                 secondary: WidgetLayouts.secondaryOutput ? WidgetLayouts.secondaryOutput.name : "",
                 visibleWidgets: Object.keys(WidgetLayouts.current.widgets || {})
-                    .filter(id => !!WidgetLayouts.outputFor(id)),
+                    .filter(id => WidgetLayouts.onDesktop(id)),
                 error: CustomWidgetLayout.error });
         }
     }
@@ -163,7 +163,7 @@ ShellRoot {
         }
     }
     Process {
-        running: Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home")
+        running: Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home")
         command: ["python3", Qt.resolvedUrl("game-fps").toString().replace("file://", ""), "--watch"]
         onRunningChanged: { if (!running) { root.game = ({}); root.gameAt = 0; } }
         stdout: SplitParser {
@@ -178,8 +178,8 @@ ShellRoot {
         stdinEnabled: true
         onRunningChanged: { if (!running) root.statsReady = false; }
         running: (root.panelPage === "controls" && root.panelReady)
-            || (Wallpapers.ready && (!!WidgetLayouts.outputFor("home") && Settings.enabled("home")))
-            || (Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home"))
+            || (Wallpapers.ready && (WidgetLayouts.onDesktop("home") && Settings.enabled("home")))
+            || (Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home"))
         command: ["python3", Qt.resolvedUrl("system-stats.py").toString().replace("file://", "")]
         stdout: SplitParser {
             onRead: data => {

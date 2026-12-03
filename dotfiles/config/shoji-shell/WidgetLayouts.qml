@@ -2,6 +2,7 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import "WidgetLayoutState.js" as LayoutState
 import "WidgetLibraryState.js" as LibraryState
 
 Singleton {
@@ -56,6 +57,11 @@ Singleton {
     readonly property var layouts: CustomWidgetLayout.document ? CustomWidgetLayout.document.layouts : LibraryState.load(null, configuredLayouts).layouts
     readonly property var current: layout(Wallpapers.layoutId)
     property var transitions: ({})
+    // The member of each group that is on screen, keyed "<layout id>/<group>". The rest of the group is unloaded.
+    // shortcut: kept in memory, so a shell restart shows the first member again; persist it if that annoys.
+    property var activeMembers: ({})
+    // A strip of tabs and the gap under it. A group's tabs stand at the group's place and its members move over.
+    readonly property int tabsReserve: 36
 
     function setTransition(outputName, transition) {
         const next = Object.assign({}, transitions);
@@ -95,8 +101,58 @@ Singleton {
     function isCustom(value) { return layout(value).mode === "custom"; }
     function placement(id, layoutId) {
         const selected = layoutId === undefined ? current : layout(layoutId);
-        return Object.prototype.hasOwnProperty.call(selected.widgets, id)
-            ? selected.widgets[id] : hiddenPlacement;
+        if (!Object.prototype.hasOwnProperty.call(selected.widgets, id)) return hiddenPlacement;
+        if (groupMembers(id, selected).length < 2) return selected.widgets[id];
+        const tabs = tabsPlacement(id, selected);
+        return Object.assign({}, tabs, { y: tabs.y + tabsReserve });
+    }
+    // Members of the widget's group that may be shown, in tab order. Empty for a widget outside a group.
+    function groupMembers(id, layoutId) {
+        const widgets = (layoutId === undefined ? current : layout(layoutId)).widgets;
+        return (widgets[id] || {}).group ? LayoutState.members(widgets, id).filter(key => Settings.enabled(key)) : [];
+    }
+    function groupKey(id, layoutId) {
+        const selected = layoutId === undefined ? current : layout(layoutId);
+        return selected.id + "/" + (selected.widgets[id] || {}).group;
+    }
+    function activeMember(id, layoutId) {
+        const members = groupMembers(id, layoutId);
+        if (!members.length) return id;
+        const chosen = activeMembers[groupKey(id, layoutId)];
+        return members.includes(chosen) ? chosen : members[0];
+    }
+    function activate(id, layoutId) {
+        const next = Object.assign({}, activeMembers);
+        next[groupKey(id, layoutId)] = id;
+        activeMembers = next;
+    }
+    function groupWidth(id, layoutId) {
+        const members = groupMembers(id, layoutId);
+        return members.length < 2 ? 0 : LayoutState.groupWidth(members, id);
+    }
+    // Where the tabs of the widget's group stand. A centred group is laid out from the top of its tallest
+    // member, so the tabs stay put while members of different heights come and go.
+    function tabsPlacement(id, layoutId) {
+        const entry = (layoutId === undefined ? current : layout(layoutId)).widgets[id];
+        const screen = screenFor(entry.output);
+        if (entry.vertical !== "center" || !screen) return entry;
+        const tallest = Math.max(...groupMembers(id, layoutId).map(key => (LayoutState.catalog.find(item => item.id === key) || {}).height || 0));
+        return Object.assign({}, entry, { vertical: "top", y: Math.max(0, (screen.height - tallest - tabsReserve) / 2 + entry.y) });
+    }
+    // Shown on some output right now: placed there and not asleep behind another member of its group.
+    function onDesktop(id) { return !!outputFor(id) && activeMember(id) === id; }
+    // Groups with something to switch between on this output: one tab strip each.
+    function groupsOn(output, layoutId) {
+        const selected = layoutId === undefined ? current : layout(layoutId);
+        if (!output || selected.id === "empty") return [];
+        return LayoutState.groupIds(selected.widgets).map(group => {
+            const first = Object.keys(selected.widgets).find(id => selected.widgets[id].group === group);
+            const members = groupMembers(first, selected);
+            const screen = screenFor(selected.widgets[first].output);
+            if (members.length < 2 || !screen || screen.name !== output.name) return null;
+            return { key: selected.id + "/" + group, layout: selected, members, active: activeMember(first, selected),
+                placement: tabsPlacement(first, selected) };
+        }).filter(Boolean);
     }
     function screenFor(reference) {
         if (reference === "primary") return primaryOutput;
@@ -107,7 +163,7 @@ Singleton {
         return screenFor(placement(id, layoutId).output);
     }
     function enabledOn(id, output, layoutId) {
-        if (!Settings.enabled(id)) return false;
+        if (!Settings.enabled(id) || activeMember(id, layoutId) !== id) return false;
         const screen = outputFor(id, layoutId);
         return !!screen && !!output && screen.name === output.name;
     }

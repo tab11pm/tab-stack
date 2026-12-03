@@ -34,8 +34,13 @@ Loader {
         const value = WidgetLayouts.verticalPosition(placement, output.height, size);
         return custom ? Math.max(0, Math.min(Math.max(0, output.height - size), value)) : value;
     }
+    // A group gives its members a minimum width, the widest member's. It never narrows a widget.
+    readonly property real groupWidth: WidgetLayouts.groupWidth(widgetId, placementLayout)
+    width: Math.max(groupWidth, implicitWidth)
     x: positionX()
     y: positionY()
+    onLoaded: { if (groupWidth > 0 && !transition.preparing && !transition.transitioning) appear.restart(); }
+    NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: 160 }
     active: Wallpapers.ready && transition.hasWallpaper && fits && (beforeVisible || afterVisible)
     enabled: !LiveWallpapers.busy && !transition.preparing
         && !(transition.transitioning && (beforeVisible !== afterVisible || relocating))

@@ -50,7 +50,8 @@ Item {
         const entry = LayoutState.catalog.find(item => item.id === id);
         if (!entry) return { width: 100, height: 80 };
         const scale = Math.min(1, (screen.width - 32) / entry.width, (screen.height - 152) / entry.height);
-        return { width: entry.width * Math.max(0, scale), height: entry.height * Math.max(0, scale) };
+        // Members of a group share the width of the widest one.
+        return { width: LayoutState.groupWidth(LayoutState.members(draft.layout.widgets, id), id) * Math.max(0, scale), height: entry.height * Math.max(0, scale) };
     }
     Rectangle { anchors.fill: parent; radius: 10; color: Theme.surface; border.color: Theme.line }
     Repeater {
