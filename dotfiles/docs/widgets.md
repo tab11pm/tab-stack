@@ -138,3 +138,35 @@ this choice before creating history or probing desktop state. After opting in,
 `Super+Ctrl+T` pauses/resumes tracking. Viewing mode keeps passive viewing time
 and inhibits this shell's optional automatic sleep. Activity history stays in
 `$XDG_STATE_HOME/shoji-shell/activity.sqlite3`; it is never part of the source.
+
+## Widget groups
+
+A custom layout can put several widgets in one place, like a stack on a phone.
+Open «Раскладки и виджеты», select a widget and choose its «Группа»: «Новая
+группа» starts one, an existing group adds the widget to it, «Без группы» takes
+it out. Members of a group share one placement, so dragging any of them moves
+the whole group.
+
+On the desktop a strip of tabs with the members' names stands at the group's
+own place and the members move 36 px clear of it: below the strip, or above it
+when the group is anchored to the bottom edge. A vertically centred group is
+laid out from the top of its tallest member, so the strip never moves when
+members of different heights come and go. Click a tab, or turn the wheel over
+the strip, to switch. The members that are not shown
+are unloaded: their collectors stop and unsent input is lost. Hermes is a
+separate window and is only hidden, so its chat survives.
+
+- Members take the width of the widest member; heights stay their own. «Котик»
+  and Hermes keep their own width.
+- A layout holds at most six groups. Built-in presets have none; editing a
+  preset already turns it into a custom layout.
+- Members whose integration is disabled are skipped and do not widen the group.
+  A group with fewer than two available members shows no tabs and keeps its
+  plain placement.
+- The chosen tab is remembered until the shell restarts.
+- Tabs follow the order in which widgets joined the group. To reorder, take a
+  widget out and add it again.
+
+`scripts/check-widget-layouts.mjs` covers the group data. The strip and the
+editor row were exercised in an offscreen Quickshell with stub singletons, not
+on a live compositor.

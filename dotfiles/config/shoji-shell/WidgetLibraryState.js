@@ -15,6 +15,7 @@ function cleanLayout(value) {
     Object.keys(value.widgets).forEach(function (id) {
         if (!Widgets.known(id)) throw new Error("Неизвестный виджет: " + id);
         var entry = Widgets.cleanPlacement(value.widgets[id]);
+        if (value.mode === "preset" && entry.group) throw new Error("Группы доступны только в своих раскладках.");
         if (value.mode === "preset" && value.widgets[id].above !== undefined) {
             if (!Widgets.known(value.widgets[id].above)) throw new Error("Некорректная привязка виджета.");
             entry.above = value.widgets[id].above;
@@ -24,7 +25,7 @@ function cleanLayout(value) {
     var name = cleanName(value.name);
     if (value.id === "empty" && (name !== "Без виджетов" || Object.keys(widgets).length || value.mode !== "preset"))
         throw new Error("Раскладка «Без виджетов» защищена.");
-    return { id: value.id, name: name, mode: value.mode, widgets: widgets };
+    return { id: value.id, name: name, mode: value.mode, widgets: Widgets.alignGroups(widgets) };
 }
 function validate(value) {
     if (!Widgets.object(value) || value.version !== 2 || !Array.isArray(value.layouts))
