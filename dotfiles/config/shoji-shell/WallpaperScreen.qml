@@ -44,6 +44,9 @@ Scope {
         mask: Region {}
     }
     PanelWindow {
+        id: widgetWindow
+        // Groups of widgets sharing one place on this output; each gets a strip of tabs below.
+        readonly property var groups: WidgetLayouts.groupsOn(root.output, wallpaperTransition.displayedLayout)
         screen: root.output
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
@@ -67,6 +70,12 @@ Scope {
             Region { item: nekoLoader.active && nekoLoader.enabled ? nekoLoader : null }
             Region { item: homeLoader.active && homeLoader.enabled ? homeLoader : null }
             Region { item: musicLoader.active && musicLoader.enabled && musicLoader.item ? musicLoader.item.controlsItem : null }
+            Region { item: groupTabs0.visible ? groupTabs0 : null }
+            Region { item: groupTabs1.visible ? groupTabs1 : null }
+            Region { item: groupTabs2.visible ? groupTabs2 : null }
+            Region { item: groupTabs3.visible ? groupTabs3 : null }
+            Region { item: groupTabs4.visible ? groupTabs4 : null }
+            Region { item: groupTabs5.visible ? groupTabs5 : null }
         }
         WidgetWaveLoader {
             id: homeLoader
@@ -182,6 +191,13 @@ Scope {
             fits: width >= 96
             sourceComponent: NekoWidget { musicSource: root.shell.desktopMusic }
         }
+        // The mask lists its regions one by one, so the strips are a fixed set: WidgetLayoutState.maxGroups.
+        WidgetGroupTabs { id: groupTabs0; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[0] || null }
+        WidgetGroupTabs { id: groupTabs1; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[1] || null }
+        WidgetGroupTabs { id: groupTabs2; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[2] || null }
+        WidgetGroupTabs { id: groupTabs3; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[3] || null }
+        WidgetGroupTabs { id: groupTabs4; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[4] || null }
+        WidgetGroupTabs { id: groupTabs5; output: root.output; transition: wallpaperTransition; group: widgetWindow.groups[5] || null }
     }
     // Rear aquarium plane covers the widgets, while client windows remain above it.
     PanelWindow {

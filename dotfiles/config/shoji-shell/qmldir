@@ -36,6 +36,7 @@ ShaderPicker 1.0 ShaderPicker.qml
 WallpaperTransition 1.0 WallpaperTransition.qml
 WallpaperImage 1.0 WallpaperImage.qml
 WidgetWaveLoader 1.0 WidgetWaveLoader.qml
+WidgetGroupTabs 1.0 WidgetGroupTabs.qml
 WidgetWaveMask 1.0 WidgetWaveMask.qml
 WidgetWaveSnapshot 1.0 WidgetWaveSnapshot.qml
 AiLimitsWidget 1.0 AiLimitsWidget.qml
