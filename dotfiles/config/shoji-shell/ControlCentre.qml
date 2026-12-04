@@ -230,22 +230,27 @@ ColumnLayout {
             UiText { text: backlight.error; visible: panel.sectionMode === "all" && !backlight.busy && text !== ""; color: Theme.muted; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.fillWidth: true }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
+                // While the speaker plays its own music this row drives the speaker, like the media row.
                 ActionButton {
+                    id: volumeMute
+                    readonly property bool muted: Media.onSpeaker ? Media.kolonka.volume <= 0 : Services.muted
                     translucent: panel.sectionMode !== "all"
-                    contentItem: PanelIcon { name: Services.muted ? "muted" : "volume"; level: Services.volume / 100 }
-                    hint: Services.muted ? "Включить звук" : "Выключить звук"
+                    contentItem: PanelIcon { name: Media.onSpeaker ? "speaker" : volumeMute.muted ? "muted" : "volume"; level: Services.volume / 100 }
+                    hint: volumeMute.muted ? "Включить звук" : "Выключить звук"
                     implicitWidth: 28; implicitHeight: 28; padding: 4
-                    enabled: Services.sink !== null && Services.sink.audio !== null
-                    onClicked: Services.sink.audio.muted = !Services.sink.audio.muted
+                    enabled: Media.onSpeaker || Services.sink !== null && Services.sink.audio !== null
+                    onClicked: Media.onSpeaker ? Media.kolonka.toggleMute() : Services.sink.audio.muted = !Services.sink.audio.muted
                 }
                 PanelSlider {
                     Layout.fillWidth: true
-                    value: Services.sink && Services.sink.audio ? Services.sink.audio.volume : 0
-                    enabled: Services.sink !== null && Services.sink.audio !== null
-                    Accessible.name: "Громкость"
-                    onMoved: Services.sink.audio.volume = value
+                    value: Media.onSpeaker ? Media.kolonka.volume / 100 : Services.sink && Services.sink.audio ? Services.sink.audio.volume : 0
+                    enabled: Media.onSpeaker || Services.sink !== null && Services.sink.audio !== null
+                    Accessible.name: Media.onSpeaker ? "Громкость колонки" : "Громкость"
+                    // The speaker takes one command at a time, so it gets the value on release.
+                    onMoved: Media.onSpeaker ? Media.kolonka.volume = value * 100 : Services.sink.audio.volume = value
+                    onPressedChanged: if (!pressed && Media.onSpeaker) Media.kolonka.setVolume(value * 100)
                 }
-                UiText { text: Services.volume + "%"; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; font.pixelSize: 11 }
+                UiText { text: (Media.onSpeaker ? Math.round(Media.kolonka.volume) : Services.volume) + "%"; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; font.pixelSize: 11 }
             }
             DeviceRow {
                 Layout.fillWidth: true
@@ -293,7 +298,7 @@ ColumnLayout {
                 Rectangle {
                     Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: Theme.surfaceRadius; color: Theme.surface
                     Image { anchors.fill: parent; source: Media.art; fillMode: Image.PreserveAspectCrop; visible: Media.art !== ""; sourceSize.width: 92; sourceSize.height: 92 }
-                    PanelIcon { anchors.centerIn: parent; name: "headphones"; tint: Theme.accent; visible: Media.art === "" }
+                    PanelIcon { anchors.centerIn: parent; name: Media.onSpeaker ? "speaker" : "headphones"; tint: Theme.accent; visible: Media.art === "" }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 3
@@ -302,28 +307,28 @@ ColumnLayout {
                 }
                 RowLayout {
                     spacing: 2
-                    ActionButton { translucent: panel.sectionMode !== "all"; icon.source: Qt.resolvedUrl("icons/previous.svg"); hint: "Предыдущий трек"; implicitWidth: 26; implicitHeight: 30; padding: 4; enabled: Media.usable && Media.player.canGoPrevious; onClicked: Media.previous() }
+                    ActionButton { translucent: panel.sectionMode !== "all"; icon.source: Qt.resolvedUrl("icons/previous.svg"); hint: "Предыдущий трек"; implicitWidth: 26; implicitHeight: 30; padding: 4; enabled: Media.canPrevious; onClicked: Media.previous() }
                     ActionButton {
                         translucent: panel.sectionMode !== "all"
                         contentItem: MotionIcon { kind: "playback"; active: Media.playing; tint: panel.sectionMode !== "all" ? Theme.accent : Theme.surface }
                         hint: Media.playing ? "Пауза" : "Воспроизвести"
                         implicitWidth: 32; implicitHeight: 32; padding: 6; highlighted: true
-                        enabled: Media.usable && Media.player.canTogglePlaying
+                        enabled: Media.canToggle
                         onClicked: Media.toggle()
                     }
-                    ActionButton { translucent: panel.sectionMode !== "all"; icon.source: Qt.resolvedUrl("icons/next.svg"); hint: "Следующий трек"; implicitWidth: 26; implicitHeight: 30; padding: 4; enabled: Media.usable && Media.player.canGoNext; onClicked: Media.next() }
+                    ActionButton { translucent: panel.sectionMode !== "all"; icon.source: Qt.resolvedUrl("icons/next.svg"); hint: "Следующий трек"; implicitWidth: 26; implicitHeight: 30; padding: 4; enabled: Media.canNext; onClicked: Media.next() }
                 }
             }
             PanelSlider {
                 Layout.fillWidth: true; implicitHeight: 20
-                value: Media.length > 0 ? Media.position / Media.length : 0
-                enabled: Media.usable && Media.player.canSeek && Media.length > 0
+                value: Media.length > 0 ? Media.elapsed / Media.length : 0
+                enabled: Media.canSeek
                 Accessible.name: "Позиция воспроизведения"
                 onMoved: Media.seekFraction(value)
             }
             RowLayout {
                 Layout.fillWidth: true
-                UiText { text: Media.clock(Media.position); font.pixelSize: 9; color: Theme.muted; Layout.fillWidth: true }
+                UiText { text: Media.clock(Media.elapsed); font.pixelSize: 9; color: Theme.muted; Layout.fillWidth: true }
                 UiText { text: Media.clock(Media.length); font.pixelSize: 9; color: Theme.muted }
             }
         }

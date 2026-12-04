@@ -55,6 +55,14 @@ Item {
         return at < 0 ? name : name.slice(at + 3);
     }
     function setVolume(v) { volume = Math.round(v); act("volume", volume); }
+    function toggleMute() {
+        if (volume > 0) { volumeBeforeMute = volume; setVolume(0); }
+        else setVolume(volumeBeforeMute || 50);
+    }
+
+    // Lets the control centre's media row show and drive the speaker.
+    Component.onCompleted: Media.kolonka = root
+    Component.onDestruction: if (Media.kolonka === root) Media.kolonka = null
 
     readonly property string helper: decodeURIComponent(Qt.resolvedUrl("kolonka-widget.py").toString().replace("file://", ""))
 
@@ -290,10 +298,7 @@ Item {
                 implicitWidth: 36
                 glyph: root.volume <= 0 ? "muted" : root.volume < 40 ? "volume-low" : "volume"
                 hint: root.volume <= 0 ? "Вернуть звук" : "Выключить звук"; enabled: root.online
-                onClicked: {
-                    if (root.volume > 0) { root.volumeBeforeMute = root.volume; root.setVolume(0); }
-                    else root.setVolume(root.volumeBeforeMute || 50);
-                }
+                onClicked: root.toggleMute()
             }
             PanelSlider {
                 id: volumeSlider
