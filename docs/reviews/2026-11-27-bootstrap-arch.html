@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Установка одной командой</title>
+<style>
+:root{--bg:#f7f5f0;--fg:#1d1c1a;--muted:#6b675f;--card:#fff;--line:#d9d4c8;--acc:#2f6f9f;--warn:#b7791f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ecebe6;--muted:#a19d94;--card:#212126;--line:#3a3a40;--acc:#6fb0e0;--warn:#e0a948}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ecebe6;--muted:#a19d94;--card:#212126;--line:#3a3a40;--acc:#6fb0e0;--warn:#e0a948}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,sans-serif;margin:0;padding:24px 16px}
+main{max-width:860px;margin:0 auto}h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.15rem;margin:28px 0 8px}
+.sub{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:10px 0}
+svg{width:100%;height:auto}svg text{fill:var(--fg);font:12.5px system-ui,sans-serif}
+code{background:color-mix(in srgb,var(--line) 45%,transparent);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:color-mix(in srgb,var(--line) 35%,transparent);padding:10px 12px;border-radius:8px;overflow-x:auto}
+.check{border-left:4px solid var(--warn)}li{margin:5px 0}
+</style>
+</head>
+<body><main>
+<h1>Установка одной командой</h1>
+<p class="sub">Скрипт <code>dotfiles/scripts/bootstrap-arch.sh</code>, ветка <code>feature/bootstrap-arch</code>, коммит 1e2c1f2.</p>
+
+<h2>Метафора</h2>
+<div class="card">Раньше это был набор отдельных рецептов, и повар сам решал, что за чем готовить. Скрипт — это меню из одного блюда: те же рецепты в правильном порядке. Новых рецептов нет, все существующие скрипты вызываются как есть.</div>
+
+<h2>Что он делает по шагам</h2>
+<div class="card">
+<svg viewBox="0 0 820 170" role="img" aria-label="Восемь шагов скрипта по порядку">
+<g fill="none" stroke="var(--acc)" stroke-width="2">
+<rect x="5" y="10" width="190" height="56" rx="8"/><rect x="210" y="10" width="190" height="56" rx="8"/>
+<rect x="415" y="10" width="190" height="56" rx="8"/><rect x="620" y="10" width="195" height="56" rx="8"/>
+<rect x="5" y="100" width="190" height="56" rx="8"/><rect x="210" y="100" width="190" height="56" rx="8"/>
+<rect x="415" y="100" width="190" height="56" rx="8"/><rect x="620" y="100" width="195" height="56" rx="8"/>
+</g>
+<text x="15" y="34">1 · Проверки</text><text x="15" y="54" fill="var(--muted)">Arch, не root, сессия не идёт</text>
+<text x="220" y="34">2 · pacman + rustup</text><text x="220" y="54" fill="var(--muted)">arch.txt + sddm, Rust 1.94</text>
+<text x="425" y="34">3 · AUR</text><text x="425" y="54" fill="var(--muted)">paru, если нет → Elephant</text>
+<text x="630" y="34">4 · ShojiWM</text><text x="630" y="54" fill="var(--muted)">сборка + dist/install.sh</text>
+<text x="15" y="124">5 · Walker, шейдеры</text><text x="15" y="144" fill="var(--muted)">и switcher input</text>
+<text x="220" y="124">6 · Файлы и сессия</text><text x="220" y="144" fill="var(--muted)">install.py, migrate-session</text>
+<text x="425" y="124">7 · SDDM</text><text x="425" y="144" fill="var(--muted)">tab-stack.desktop, greeter</text>
+<text x="630" y="124">8 · Итог</text><text x="630" y="144" fill="var(--muted)">подсказки: PATH, Wi‑Fi, TTY</text>
+</svg>
+</div>
+
+<h2>Как запускать у друга</h2>
+<div class="card"><pre>git clone https://github.com/tab11pm/tab-stack.git
+cd tab-stack &amp;&amp; git switch feature/bootstrap-arch
+./dotfiles/scripts/bootstrap-arch.sh                 # из TTY, под обычным пользователем
+# по желанию: --with-sleep-lock  --with-notifications</pre>
+Предохранители:
+<ul>
+<li>Скрипт падает на первой ошибке.</li>
+<li>Если запустить его заново, уже сделанное он пропустит.</li>
+<li>Системные файлы кладёт только если их нет или они совпадают с нашими байт в байт. Иначе останавливается.</li>
+<li>Отказывается работать, пока запущена сессия tab-stack.</li>
+</ul></div>
+
+<h2>Что проверено</h2>
+<div class="card"><ul>
+<li>Синтаксис (<code>bash -n</code>), <code>--help</code>, отказ на неизвестном флаге (код 2), сборка списка пакетов: 75 пакетов.</li>
+<li><b>Не проверено:</b> настоящий запуск. На твоей машине его делать нельзя, она не чистая. shellcheck не установлен. Первым настоящим прогоном будет установка у друга.</li>
+</ul></div>
+
+<h2>Проверьте эти решения (принял сам)</h2>
+<div class="card check"><ul>
+<li><b>ShojiWM не пересобирается</b>, если <code>/usr/bin/shoji_wm</code> уже есть. Сделано ради быстрых повторных запусков, в коде помечено как shortcut.</li>
+<li><b>NetworkManager не включаю</b>, только предупреждаю. Если у друга сеть через iwd или networkd, два менеджера будут драться за сеть.</li>
+<li><b>Включаю <code>sddm</code> и <code>bluetooth</code></b>, но без <code>--now</code>: всё заработает после перезагрузки.</li>
+<li><b><code>elephant.service</code> не включаю специально.</b> Им управляет target сессии, и уже запущенная служба помешает сессии стартовать.</li>
+<li>paru ставится из <code>paru-bin</code> с <code>--noconfirm</code>, остальные pacman и paru спрашивают подтверждение как обычно.</li>
+<li>Пропатченный Quickshell и sleep-lock подключаются флагами, по умолчанию выключены.</li>
+<li>Коммит сделан только в ветку, в main не сливал и не пушил.</li>
+</ul></div>
+</main></body></html>

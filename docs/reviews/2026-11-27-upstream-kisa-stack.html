@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Апстрим kisa-stack</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e2ded5;--a:#2f6fdb;--b:#d9822b;--c:#2e9d6a;--d:#b8467a;--e:#7a5cc7;--warn:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--card:#1f2125;--ink:#ececef;--mute:#9a9aa3;--line:#33363c;--a:#6b9cf0;--b:#eaa25a;--c:#55c08e;--d:#e07aa8;--e:#a68ef0;--warn:#ef6f5e}}
+:root[data-theme="dark"]{--bg:#16171a;--card:#1f2125;--ink:#ececef;--mute:#9a9aa3;--line:#33363c;--a:#6b9cf0;--b:#eaa25a;--c:#55c08e;--d:#e07aa8;--e:#a68ef0;--warn:#ef6f5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.9rem;margin:0 0 4px}
+h2{font-size:1.3rem;margin:40px 0 12px}
+.sub{color:var(--mute);margin:0 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff;margin-right:6px}
+code{font:.88em ui-monospace,monospace;background:color-mix(in srgb,var(--line) 55%,transparent);padding:1px 5px;border-radius:4px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font-family:system-ui,sans-serif}
+.mute{color:var(--mute)}
+ul{padding-left:20px}li{margin:4px 0}
+.meta{border-left:4px solid var(--b);padding:10px 16px;background:color-mix(in srgb,var(--b) 10%,var(--card));border-radius:0 10px 10px 0}
+.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Что нового в kisa-stack</h1>
+<p class="sub">Апстрим <code>howdeploy/kisa-stack</code> → наш форк <code>tab11pm/tab-stack</code>. 13 новых коммитов, 24.10 – 09.11.2026. Разбор от 27.11.2026.</p>
+
+<div class="meta"><b>Картинка в голове.</b> Наш форк и апстрим — две ветки одного дерева. Последний раз они срастались 4 октября. С тех пор каждый растил своё: апстрим выпустил экран блокировки, настройки, голос, а мы — эффекты курсора, мониторы и колонку Яндекса. Теперь, если прививать их ветку к нашей, в 27 местах ветки переплелись, и их придётся распутывать руками.</div>
+
+<h2>Две ветки после 4 октября</h2>
+<div class="card">
+<svg viewBox="0 0 820 230" role="img" aria-label="Схема расхождения веток">
+  <circle cx="60" cy="115" r="9" fill="var(--mute)"/>
+  <text x="60" y="150" text-anchor="middle" font-size="13">04.10</text>
+  <text x="60" y="166" text-anchor="middle" font-size="12" class="mute" fill="var(--mute)">общий корень</text>
+  <path d="M69 110 C150 50 200 50 260 50 L780 50" stroke="var(--b)" stroke-width="4" fill="none"/>
+  <path d="M69 120 C150 180 200 180 260 180 L780 180" stroke="var(--a)" stroke-width="4" fill="none"/>
+  <text x="790" y="40" text-anchor="end" font-size="14" font-weight="600" fill="var(--b)">upstream/main · 13 коммитов</text>
+  <text x="790" y="208" text-anchor="end" font-size="14" font-weight="600" fill="var(--a)">наш feature/cursor-fx</text>
+  <g font-size="12">
+    <circle cx="290" cy="50" r="7" fill="var(--b)"/><text x="290" y="78" text-anchor="middle">24.10 стек</text>
+    <circle cx="410" cy="50" r="7" fill="var(--b)"/><text x="410" y="78" text-anchor="middle">28.10 блокировка</text>
+    <circle cx="530" cy="50" r="7" fill="var(--b)"/><text x="530" y="78" text-anchor="middle">02.11 медиа</text>
+    <circle cx="630" cy="50" r="7" fill="var(--b)"/><text x="630" y="78" text-anchor="middle">03.11 скорость</text>
+    <circle cx="740" cy="50" r="7" fill="var(--b)"/><text x="740" y="78" text-anchor="middle">09.11 окна, голос</text>
+    <circle cx="320" cy="180" r="7" fill="var(--a)"/><text x="320" y="164" text-anchor="middle">12–28.10 PR #5–#9</text>
+    <circle cx="520" cy="180" r="7" fill="var(--a)"/><text x="520" y="164" text-anchor="middle">18.11 курсор</text>
+    <circle cx="630" cy="180" r="7" fill="var(--a)"/><text x="630" y="164" text-anchor="middle">26.11 мониторы</text>
+    <circle cx="740" cy="180" r="7" fill="var(--a)"/><text x="740" y="164" text-anchor="middle">27.11 колонка</text>
+  </g>
+  <line x1="410" y1="62" x2="410" y2="150" stroke="var(--warn)" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="418" y="118" font-size="12" fill="var(--warn)">27 файлов с конфликтами</text>
+</svg>
+</div>
+
+<h2>Что пришло, по датам</h2>
+
+<div class="card">
+<span class="tag" style="background:var(--e)">24.10</span><b>Новый набор инструментов</b> <span class="mute">· f6334dd</span>
+<p>Апстрим «прибрался в ящике с инструментами»: основной набор теперь Z.A.E.B.A.L., Ponytail, Graphify, Choirboy Prompt и Deploychan MCP. Старые скиллы и wiki-хуки помечены как устаревшие, массовая установка архивных скиллов выключена.</p>
+</div>
+
+<div class="card">
+<span class="tag" style="background:var(--b)">28.10</span><b>Большое обновление рабочего стола</b> <span class="mute">· 12fb89a + 6 мелких, 89 файлов</span>
+<ul>
+<li><b>Шторка системных настроек</b> (<code>SystemSettings*.qml</code>, <code>system-settings.ts</code>): мониторы, мышь, звук, подключения, обои стола и блокировки. Как «Пункт управления» в телефоне, только выезжает сбоку.</li>
+<li><b>Экран блокировки</b> через Wayland и PAM (<code>Lock*.qml</code>, <code>lock-scene.ts</code>): за стеклом продолжают жить обои и MateEngine, на каждом мониторе своё лицо, есть безопасный предпросмотр и выключение экранов (DPMS).</li>
+<li>Анимированные кнопки и переключатели из SL UI, общая математика обрезки обоев, размещение игр (<code>game-placement.ts</code>).</li>
+<li>Патчи для wallpaper-engine, mpv и MateEngine, списки пакетов в <code>dotfiles/dependencies/</code>.</li>
+<li>Исправления: порядок сигналов MPRIS, просмотр медиа в Telegram поверх остальных окон.</li>
+</ul>
+</div>
+
+<div class="card">
+<span class="tag" style="background:var(--c)">02.11</span><b>Медиа не отстают</b> <span class="mute">· 9ec8f1d, 6500e43</span>
+<p>Название трека и уведомления GitHub перестали «залипать» на старом. Заголовок YouTube теперь берётся прямо из плеера.</p>
+</div>
+
+<div class="card">
+<span class="tag" style="background:var(--a)">03.11</span><b>Экономия ресурсов</b> <span class="mute">· a30910e, 690da1a</span>
+<ul>
+<li>Скрытая панель и выключенный снег больше не висят на экране невидимками.</li>
+<li>Зернистость виджетов — готовая плитка-картинка вместо постоянного перерисовывания (<code>widget-grain.png</code>).</li>
+<li>Снимки выходов (<code>output-snapshot.ts</code>), ShojiWM закреплён на конкретной версии.</li>
+<li>Исправлена утечка памяти NVDEC в живых обоях.</li>
+</ul>
+</div>
+
+<div class="card">
+<span class="tag" style="background:var(--d)">09.11</span><b>Окна, скриншоты, голос, уведомления</b> <span class="mute">· a4f5974, a6e1e3c</span>
+<ul>
+<li><b>Тайлинг как пазл, который сам подвигается:</b> окно из сетки возвращается к своему размеру; тянешь внутренний край — меняются соседи; закрыл окно — соседи плавно съезжаются за 700 мс; запуск другого приложения выводит прежнее из полноэкранного режима.</li>
+<li><b>Скриншоты</b> (<code>ScreenshotPicker.qml</code>): кадр без курсора, захват окна, распознавание текста (<code>screenshot-ocr</code>).</li>
+<li><b>Голос:</b> панель, виджет на столе, выбор недавних чатов (<code>Voice*.qml</code>, <code>docs/voice.md</code>).</li>
+<li><b>Правила уведомлений</b> (<code>notification-policy.ts</code> + патч Quickshell, сборка через <code>build-quickshell.sh</code>).</li>
+<li>Живые обои засыпают, пока на их мониторе полноэкранное окно.</li>
+</ul>
+</div>
+
+<h2>Где ветки переплелись</h2>
+<p>Пробное слияние (<code>git merge-tree</code>, без изменения файлов) показывает <b>27 файлов с конфликтами</b>. Полоса — число конфликтующих строк.</p>
+<div class="card">
+<svg viewBox="0 0 820 330" role="img" aria-label="Самые конфликтные файлы">
+<g font-size="12">
+<text x="0" y="20">docs/validation.md</text><rect x="250" y="8" width="520" height="16" rx="3" fill="var(--mute)"/><text x="776" y="20">396</text>
+<text x="0" y="48">shojiwm/src/index.tsx ⚠</text><rect x="250" y="36" width="257" height="16" rx="3" fill="var(--warn)"/><text x="513" y="48">196 · 7 мест</text>
+<text x="0" y="76">README.md</text><rect x="250" y="64" width="185" height="16" rx="3" fill="var(--mute)"/><text x="441" y="76">141</text>
+<text x="0" y="104">docs/widgets.md</text><rect x="250" y="92" width="118" height="16" rx="3" fill="var(--mute)"/><text x="374" y="104">90</text>
+<text x="0" y="132">scripts/check-install.py</text><rect x="250" y="120" width="110" height="16" rx="3" fill="var(--a)"/><text x="366" y="132">84</text>
+<text x="0" y="160">docs/configuration.md</text><rect x="250" y="148" width="97" height="16" rx="3" fill="var(--mute)"/><text x="353" y="160">74</text>
+<text x="0" y="188">plugins.md</text><rect x="250" y="176" width="96" height="16" rx="3" fill="var(--mute)"/><text x="352" y="188">73</text>
+<text x="0" y="216">shoji-shell/MusicWidget.qml</text><rect x="250" y="204" width="74" height="16" rx="3" fill="var(--b)"/><text x="330" y="216">56</text>
+<text x="0" y="244">scripts/install.py</text><rect x="250" y="232" width="59" height="16" rx="3" fill="var(--a)"/><text x="315" y="244">45 · 5 мест</text>
+<text x="0" y="272">shoji-shell/shell.qml</text><rect x="250" y="260" width="50" height="16" rx="3" fill="var(--b)"/><text x="306" y="272">38</text>
+<text x="0" y="310" fill="var(--mute)">ещё 17 файлов, от 5 до 45 строк каждый</text>
+</g>
+</svg>
+<p class="mute" style="margin:6px 0 0"><span style="color:var(--warn)">■</span> код с нашими незакоммиченными правками · <span style="color:var(--b)">■</span> QML-оболочка · <span style="color:var(--a)">■</span> установщик · <span style="color:var(--mute)">■</span> документация</p>
+</div>
+
+<div class="scroll"><table>
+<tr><th>Группа</th><th>Файлы</th><th>Насколько трудно</th></tr>
+<tr><td>Документация</td><td>README ×3, docs/*.md ×6, plugins.md, global-config/README.md</td><td>Больше всего строк, но смысл простой: обе стороны переписывали тексты. Решается склейкой абзацев.</td></tr>
+<tr><td>Ядро WM</td><td><code>shojiwm/src/index.tsx</code>, <code>effect/snow.ts</code></td><td><b>Самое трудное.</b> 7 мест, и в <code>index.tsx</code> лежат наши незакоммиченные правки (эффекты курсора).</td></tr>
+<tr><td>Оболочка QML</td><td>shell.qml, MusicWidget, ControlCentre, HermesHud, Wallpaper* ×4, Settings, ScreenShell</td><td>Средне. Мелкие места, но нужно понимать обе фичи (колонка Яндекса и медиа апстрима).</td></tr>
+<tr><td>Установщик</td><td>install.py, check-install.py, check-public.py, arch.txt, .gitignore, integrations.env.example</td><td>Средне. Списки пакетов и проверки надо объединять, а не выбирать одну сторону.</td></tr>
+</table></div>
+
+<div class="meta warn" style="margin-top:20px"><b>Тихий риск без конфликта.</b> У нас свой экран блокировки в <code>shoji-shell/lock/</code> (+ незакоммиченные <code>LockView.qml</code>, <code>LockCursor.qml</code>), а апстрим принёс свой — <code>Lock.qml</code>, <code>LockScene.qml</code>, <code>lock-scene.ts</code> в других путях. Git их не столкнёт, но после слияния в системе окажутся два замка на одной двери. Нужно выбрать один.</div>
+
+<h2>Как можно поступить</h2>
+<div class="card">
+<ol>
+<li><b>Полное слияние</b> <code>upstream/main</code> в отдельную ветку: сначала закоммитить или отложить текущие правки, затем распутывать 27 файлов. Долго, зато дальше синхронизироваться проще.</li>
+<li><b>Выборочный перенос</b> (cherry-pick) только нужного: например, тайлинг и скриншоты (09.11) и исправления памяти (03.11). Быстрее, но расхождение с апстримом растёт.</li>
+<li><b>Пока не трогать</b> и вернуться, когда апстрим выпустит следующее обновление.</li>
+</ol>
+</div>
+
+<h2>Проверьте это</h2>
+<div class="card">
+<p>Решения и допущения, которые я сделал сам:</p>
+<ul>
+<li>«Апстрим» = remote <code>upstream</code> → <code>howdeploy/kisa-stack</code>, ветка <code>main</code>. Папку <code>~/Projects/kisa-stack-lock</code> не смотрел.</li>
+<li>Описания фич взяты из сообщений коммитов, списков файлов и заметок <code>dotfiles/docs/update-*.md</code>. Сам код апстрима я не читал и не запускал. Апстрим пишет, что тесты и графические проверки к этим публикациям тоже не запускались.</li>
+<li>Конфликты посчитаны пробным слиянием с <code>HEAD</code> (<code>feature/cursor-fx</code>) без учёта незакоммиченных правок. На деле их больше: нужно ещё отложить и вернуть правки в <code>index.tsx</code>.</li>
+<li>Вывод про «два замка» сделан по путям файлов, а не по коду. Возможно, они делают разные вещи.</li>
+<li>Метафоры и группировка конфликтов — мои, в апстриме такого деления нет.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>
