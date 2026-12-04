@@ -29,6 +29,7 @@
     "cloud-fog": "cloud-fog",
     "cloud-rain": "cloud-rain",
     "cloud-snow": "cloud-snow",
-    "cloud-lightning": "cloud-lightning"
+    "cloud-lightning": "cloud-lightning",
+    "camera": "camera"
   }
 }
