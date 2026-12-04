@@ -17,6 +17,9 @@ an archival snapshot.
   alter membership as well as position. Wallpaper and preset selections apply together.
 - Before changing animations, follow events, capture lifetime, progress, visibility
   and input. Keep outgoing widget snapshots and CSD/SSD/fullscreen behavior intact.
+- New desktop widgets follow `config/shoji-shell/AiLimitsWidget.qml` and the
+  "Building a desktop widget" section of `../skills/shojiwm/SKILL.md`. Use
+  `WidgetSurface` for the background and Lucide `PanelIcon` icons, never emoji.
 - Compositor GLSL and Qt GLSL have different ABIs. See `docs/shaders.md`; do not
   compile compositor shaders with `qsb` or paste Shadertoy entrypoints unchanged.
 - The launcher theme requires the patch in `patches/walker/`; retain native app-icon

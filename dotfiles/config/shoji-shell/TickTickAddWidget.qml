@@ -6,7 +6,7 @@ import Quickshell.Io
 Item {
     id: root
     implicitWidth: 286
-    implicitHeight: content.implicitHeight + 32
+    implicitHeight: content.implicitHeight + 40
     width: implicitWidth
     height: implicitHeight
     property string status: ""
@@ -37,9 +37,14 @@ Item {
     WidgetSurface { anchors.fill: parent }
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-        spacing: 8
-        UiText { text: "✅ Задача на сегодня"; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.fillWidth: true }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+        spacing: 10
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            PanelIcon { implicitWidth: 16; implicitHeight: 16; name: "circle-plus"; tint: Theme.muted }
+            UiText { Layout.fillWidth: true; text: "Задача на сегодня"; font.pixelSize: 13; font.weight: Font.Medium }
+        }
         SettingsField {
             id: field
             Layout.fillWidth: true
@@ -51,7 +56,7 @@ Item {
             visible: !!root.status
             Layout.fillWidth: true
             text: root.status
-            font.pixelSize: 12; color: root.failed ? Theme.danger : Theme.muted
+            font.pixelSize: 10; color: root.failed ? Theme.danger : Theme.muted
         }
     }
 }
