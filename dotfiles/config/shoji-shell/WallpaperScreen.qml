@@ -62,6 +62,7 @@ Scope {
             Region { item: ticktickLoader.active && ticktickLoader.enabled ? ticktickLoader : null }
             Region { item: ticktickAddLoader.active && ticktickAddLoader.enabled ? ticktickAddLoader : null }
             Region { item: ticktickTodayLoader.active && ticktickTodayLoader.enabled ? ticktickTodayLoader : null }
+            Region { item: phoneCameraLoader.active && phoneCameraLoader.enabled ? phoneCameraLoader : null }
             Region { item: deepseekLoader.active && deepseekLoader.enabled ? deepseekLoader : null }
             Region { item: kolonkaLoader.active && kolonkaLoader.enabled ? kolonkaLoader : null }
             Region { item: activityLoader.active && activityLoader.enabled ? activityLoader : null }
@@ -157,6 +158,11 @@ Scope {
             id: ticktickTodayLoader
             widgetId: "ticktick-today"; output: root.output; transition: wallpaperTransition
             sourceComponent: TickTickTodayWidget {}
+        }
+        WidgetWaveLoader {
+            id: phoneCameraLoader
+            widgetId: "phone-camera"; output: root.output; transition: wallpaperTransition
+            sourceComponent: PhoneCameraWidget {}
         }
         WidgetWaveLoader {
             id: sessionsLoader
