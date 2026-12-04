@@ -42,3 +42,19 @@ function timeline(tasks, projects, now) {
         lane.goals.sort((a, b) => (isFinite(a.start) ? a.start : Infinity) - (isFinite(b.start) ? b.start : Infinity));
     return { from: from, to: to, days: days, lanes: lanes.filter(lane => lane.goals.length) };
 }
+
+// Tasks due today (overdue ones are left out), all-day first, then by time.
+function today(tasks, projects, now) {
+    const start = day(now);
+    const end = day(now, 1);
+    const byId = {};
+    for (const project of projects) byId[project.id] = project;
+    return tasks.filter(task => byId[task.projectId] && time(task.dueDate) >= start && time(task.dueDate) < end)
+        .map(task => {
+            const date = new Date(time(task.dueDate));
+            return { id: task.id, projectId: task.projectId, title: task.title, due: date.getTime(),
+                color: byId[task.projectId].color || "", project: byId[task.projectId].name,
+                when: task.isAllDay ? "" : date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0") };
+        })
+        .sort((a, b) => a.due - b.due);
+}
