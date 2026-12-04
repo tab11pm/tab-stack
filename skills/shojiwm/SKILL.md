@@ -67,6 +67,41 @@ The optional local `integrations.env` is trusted shell code outside the reposito
 The installer creates backups; preserve them. The custom Walker layout requires
 its pinned source patch, not only CSS/XML.
 
+## Building a desktop widget
+
+The reference look is `shoji-shell/AiLimitsWidget.qml`. Read it before writing a
+widget and copy its structure, not the look of whichever widget is nearest.
+
+- Background: `WidgetSurface { anchors.fill: parent }`. It draws the limits widget's
+  fine white grain in a `Canvas` (1×1 dots, about a third of the pixels, alpha
+  0.045). Don't hand-roll a surface or go back to a tiled `createPattern`
+  texture: under Qt 6 that texture painted nothing and every widget looked flat
+  black. `WeatherWidget.qml` still has that broken texture.
+- Frame: `implicitHeight: content.implicitHeight + 40`, with a content
+  `ColumnLayout` anchored left/right/top and `margins: 20`.
+- Header: a `RowLayout` holding a 16px `PanelIcon` tinted `Theme.muted` and the
+  title `UiText` at 13px `Font.Medium`, with any counter or status at 10px
+  `Theme.muted` on the right. No emoji in titles.
+- Icons: Lucide SVGs in `shoji-shell/icons/` (stroke `currentColor`, 24×24). Add
+  each new icon to `icons/SOURCE.json`.
+- Dividers: a 1px `Rectangle` coloured `Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.10)`.
+- Text: names at 12–13px, all secondary text at 10px `Theme.muted`, errors in
+  `Theme.danger`.
+- Clickable rows: `ToolButton` with `hoverEnabled`, `Accessible.name` and a
+  background `Rectangle` (radius 6, ink at 0.06 alpha when hovered, 1px
+  `Theme.muted` border on `visualFocus`). Put the row list in a `ColumnLayout`
+  with `Layout.leftMargin/rightMargin: -6` so text stays aligned with the header.
+  Use a `ToolTip` when the row hides detail.
+- Text input: `SettingsField`.
+- Registration: `qmldir`, the `WidgetLayoutState.js` catalog, a `WidgetWaveLoader`
+  in `WallpaperScreen.qml`, and the input `mask` `Region` there if the widget is
+  clickable. Account data stays behind its `Settings.qml` opt-in gate and is
+  documented in `docs/widgets.md`.
+- Check the result by rendering it. A layer-shell screenshot is hidden behind
+  windows, so render offscreen with `QT_QPA_PLATFORM=offscreen` and
+  `grabToImage`, then measure the pixels: grain shows as a luminance standard
+  deviation of about 6, a flat fill as 0.
+
 For shader work read the public `dotfiles/docs/shaders.md` or use `shoji-shaders`
 if installed. For setup read `docs/install.md`; for adapters read `docs/widgets.md`.
 Request permission for builds, installations, reloads and GUI tests when the user's

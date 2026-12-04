@@ -9,7 +9,7 @@ import "TickTickGoals.js" as TickTickGoals
 Item {
     id: root
     implicitWidth: 760
-    implicitHeight: content.implicitHeight + 32
+    implicitHeight: content.implicitHeight + 40
     width: implicitWidth
     height: implicitHeight
     property var tasks: []
@@ -47,9 +47,15 @@ Item {
     WidgetSurface { anchors.fill: parent }
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-        spacing: 8
-        UiText { text: "📈 Цели"; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.fillWidth: true }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+        spacing: 10
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            PanelIcon { implicitWidth: 16; implicitHeight: 16; name: "target"; tint: Theme.muted }
+            UiText { Layout.fillWidth: true; text: "Цели"; font.pixelSize: 13; font.weight: Font.Medium }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.10) }
         Item {
             id: chart
             Layout.fillWidth: true
@@ -97,7 +103,7 @@ Item {
                         required property var modelData
                         width: lanes.width
                         height: 12 + modelData.goals.length * 26
-                        Rectangle { width: parent.width; height: 1; color: Theme.line; opacity: 0.4 }
+                        Rectangle { width: parent.width; height: 1; color: Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.10) }
                         UiText {
                             x: 4; y: 8; width: chart.labelWidth - 12
                             text: lane.modelData.name
@@ -152,7 +158,7 @@ Item {
             visible: !root.timeline.lanes.length || !!root.error
             Layout.fillWidth: true
             text: root.error || (collector.running ? "Получаю цели…" : "Нет целей на ближайший месяц")
-            font.pixelSize: 12; color: root.error ? Theme.danger : Theme.muted
+            font.pixelSize: 10; color: root.error ? Theme.danger : Theme.muted
         }
     }
 }

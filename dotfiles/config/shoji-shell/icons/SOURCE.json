@@ -30,6 +30,9 @@
     "cloud-rain": "cloud-rain",
     "cloud-snow": "cloud-snow",
     "cloud-lightning": "cloud-lightning",
+    "target": "target",
+    "circle-plus": "circle-plus",
+    "folder-git-2": "folder-git-2",
     "camera": "camera"
   }
 }

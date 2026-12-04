@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -9,7 +10,7 @@ import "GithubTime.js" as GithubTime
 Item {
     id: root
     implicitWidth: 286
-    implicitHeight: content.implicitHeight + 32
+    implicitHeight: content.implicitHeight + 40
     width: implicitWidth
     height: implicitHeight
     property var repos: []
@@ -42,49 +43,60 @@ Item {
     WidgetSurface { anchors.fill: parent }
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-        spacing: 12
-        UiText { text: "Последние проекты"; font.pixelSize: 14; font.weight: Font.DemiBold; Layout.fillWidth: true }
-        Repeater {
-            model: root.repos
-            delegate: Item {
-                id: repoRow
-                required property var modelData
-                Layout.fillWidth: true
-                implicitHeight: rowContent.implicitHeight + 4
-                Accessible.role: Accessible.Link
-                Accessible.name: modelData.name + ", " + GithubTime.ago(modelData.pushedAt, clock.date.getTime())
-                Accessible.onPressAction: root.open(repoRow.modelData.url)
-                Rectangle {
-                    anchors.fill: parent; anchors.margins: -4
-                    radius: 4; color: Theme.raised; visible: rowHover.hovered
-                }
-                ColumnLayout {
-                    id: rowContent
-                    width: parent.width
-                    spacing: 3
-                    UiText {
-                        Layout.fillWidth: true
-                        text: repoRow.modelData.name
-                        font.pixelSize: 12; font.weight: Font.DemiBold
-                        elide: Text.ElideMiddle
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }
+        spacing: 10
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            PanelIcon { implicitWidth: 16; implicitHeight: 16; name: "folder-git-2"; tint: Theme.muted }
+            UiText { Layout.fillWidth: true; text: "Последние проекты"; font.pixelSize: 13; font.weight: Font.Medium }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.10) }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: -6
+            Layout.rightMargin: -6
+            spacing: 2
+            Repeater {
+                model: root.repos
+                delegate: ToolButton {
+                    id: repoRow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    hoverEnabled: true
+                    Accessible.role: Accessible.Link
+                    Accessible.name: modelData.name + ", " + GithubTime.ago(modelData.pushedAt, clock.date.getTime())
+                    contentItem: ColumnLayout {
+                        spacing: 2
+                        UiText {
+                            Layout.fillWidth: true
+                            text: repoRow.modelData.name
+                            font.pixelSize: 12; font.weight: Font.Medium
+                            elide: Text.ElideMiddle
+                        }
+                        UiText {
+                            Layout.fillWidth: true
+                            text: [repoRow.modelData.private ? "приватный" : "", repoRow.modelData.language || "",
+                                GithubTime.ago(repoRow.modelData.pushedAt, clock.date.getTime())].filter(Boolean).join(" · ")
+                            font.pixelSize: 10; color: Theme.muted
+                        }
                     }
-                    UiText {
-                        Layout.fillWidth: true
-                        text: [repoRow.modelData.private ? "приватный" : "", repoRow.modelData.language || "",
-                            GithubTime.ago(repoRow.modelData.pushedAt, clock.date.getTime())].filter(Boolean).join(" · ")
-                        font.pixelSize: 10; color: Theme.muted
+                    background: Rectangle {
+                        radius: 6
+                        color: repoRow.hovered ? Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.06) : "transparent"
+                        border.width: repoRow.visualFocus ? 1 : 0
+                        border.color: Theme.muted
                     }
+                    onClicked: root.open(modelData.url)
                 }
-                HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.open(repoRow.modelData.url) }
             }
         }
         UiText {
             visible: !root.repos.length || !!root.error
             Layout.fillWidth: true
             text: root.error || (collector.running ? "Получаю проекты…" : "Пока нет проектов")
-            font.pixelSize: 12; color: root.error ? Theme.danger : Theme.muted
+            font.pixelSize: 10; color: root.error ? Theme.danger : Theme.muted
         }
     }
 }
