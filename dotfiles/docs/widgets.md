@@ -170,3 +170,12 @@ separate window and is only hidden, so its chat survives.
 `scripts/check-widget-layouts.mjs` covers the group data. The strip and the
 editor row were exercised in an offscreen Quickshell with stub singletons, not
 on a live compositor.
+
+## Phone camera
+
+«Камера телефона» needs no account or flag. It runs `scrcpy --video-source=camera`
+(scrcpy 2.0+, Android 12+, USB debugging allowed on the phone) and opens the camera
+in its own window. «Запись» saves the video with the phone microphone to
+`~/Videos/phone-camera-<date>.mp4`; «Стоп» or closing the window finishes the file.
+The front-camera preview is mirrored, the recording is not. «Вертикально» rotates the
+sideways camera sensor for an upright phone; «Горизонтально» keeps it as is.
