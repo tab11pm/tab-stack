@@ -90,7 +90,12 @@ catalogs, artwork paths and site-specific adapters are not included.
 The battery panel uses UPower for charge, health and time estimates. Its panel
 button is hidden when no battery is present. With `power-profiles-daemon`
 available, it lists the supported profiles and invokes `powerprofilesctl set`
-only when you choose a profile. Missing service/access errors are shown locally.
+when you choose a profile. At 15% on battery the shell shows a centre-screen
+alert with a blurred backdrop and switches to `power-saver`. The alert stays
+until you press “Понятно” or connect power. After acknowledgement, it repeats
+when the charge drops another 5 percentage points from the confirmed level.
+Plugging in the charger restores the previous profile unless you picked another
+one meanwhile. Missing service/access errors are shown locally.
 
 The Yandex Station widget (`Колонка Яндекс`, widget editor) finds the speaker on the LAN by
 MAC (ARP, then a /24 ping sweep) and polls its player over SSH `:2222` every 4 s. It shows the
