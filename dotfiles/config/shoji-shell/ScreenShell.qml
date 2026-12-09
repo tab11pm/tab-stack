@@ -111,6 +111,60 @@ Scope {
         }
     }
 
+    // A separate namespace opts this modal into the compositor's backdrop blur.
+    PanelWindow {
+        screen: screenShell.output
+        anchors { top: true; bottom: true; left: true; right: true }
+        visible: Power.alert
+        exclusionMode: ExclusionMode.Ignore
+        color: "#66000000"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "shoji-battery-alert"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(600, parent.width - 32)
+            height: lowContent.implicitHeight + 64
+            radius: 28; color: Theme.surface
+            border.width: 1; border.color: Theme.danger
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: lowTitle.text + ". " + lowDetail.text
+            ColumnLayout {
+                id: lowContent
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 32 }
+                spacing: 24
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 20
+                    Rectangle {
+                        Layout.preferredWidth: 72; Layout.preferredHeight: 72; radius: 24; color: Theme.raised
+                        PanelIcon { anchors.centerIn: parent; name: "battery"; tint: Theme.danger; implicitWidth: 40; implicitHeight: 40 }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        UiText { text: "НИЗКИЙ ЗАРЯД"; font.pixelSize: 14; font.letterSpacing: 1; color: Theme.muted }
+                        UiText { id: lowTitle; text: "Осталось " + Power.percentage + "%"; font.pixelSize: 32; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                    }
+                }
+                UiText {
+                    id: lowDetail
+                    text: (Power.activeProfile === "power-saver" || Power.restoreProfile !== "" ? "Включён режим экономии.\n" : "") + "Подключите зарядное устройство."
+                    font.pixelSize: 18; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
+                }
+                ActionButton {
+                    text: "Понятно"
+                    font.pixelSize: 18
+                    implicitHeight: 52
+                    Layout.fillWidth: true
+                    highlighted: true
+                    focus: true
+                    onClicked: Power.acknowledgeAlert()
+                    Keys.onReturnPressed: Power.acknowledgeAlert()
+                    Keys.onEnterPressed: Power.acknowledgeAlert()
+                }
+            }
+        }
+    }
+
     PanelWindow {
         id: bar
         screen: screenShell.output
