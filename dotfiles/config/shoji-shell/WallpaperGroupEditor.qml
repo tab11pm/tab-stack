@@ -100,6 +100,7 @@ Popup {
             onCountChanged: Qt.callLater(root.requestPreviews)
             ScrollBar.vertical: ScrollBar {}
             delegate: Button {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 id: tile
                 required property int index
                 required property var modelData

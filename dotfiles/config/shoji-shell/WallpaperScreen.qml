@@ -7,12 +7,17 @@ Scope {
     id: root
     required property var output
     required property var shell
-    Component.onCompleted: WidgetLayouts.setTransition(output.name, wallpaperTransition)
+    // Kept as a plain value: after a resume the screen object is gone before this scope is destroyed.
+    property string outputName
+    Component.onCompleted: {
+        outputName = output.name;
+        WidgetLayouts.setTransition(outputName, wallpaperTransition);
+    }
     Component.onDestruction: {
-        WidgetLayouts.setTransition(output.name, null);
-        if (Wallpapers.targetOutput === output.name) Wallpapers.cancel();
-        if (ScreenShaders.targetOutput === output.name) ScreenShaders.cancel();
-        if (root.shell.shortcutsOutput === output.name) root.shell.shortcutsOutput = "";
+        WidgetLayouts.dropTransition(outputName, wallpaperTransition);
+        if (Wallpapers.targetOutput === outputName) Wallpapers.cancel();
+        if (ScreenShaders.targetOutput === outputName) ScreenShaders.cancel();
+        if (root.shell.shortcutsOutput === outputName) root.shell.shortcutsOutput = "";
     }
 
     PanelWindow {

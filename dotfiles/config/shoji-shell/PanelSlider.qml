@@ -7,6 +7,7 @@ Slider {
     property bool roundHandle: false
     implicitHeight: 28
     leftPadding: 0; rightPadding: 0
+    HoverHandler { cursorShape: slider.pressed ? Qt.ClosedHandCursor : Qt.PointingHandCursor }
     background: Rectangle {
         x: slider.leftPadding + slider.handle.width / 2; y: (slider.height - height) / 2
         width: slider.availableWidth - slider.handle.width; height: 4; radius: 2

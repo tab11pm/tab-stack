@@ -181,6 +181,7 @@ Popup {
         RowLayout {
             Layout.fillWidth: true; spacing: 10
             ComboBox {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34
                 model: root.libraryDraft.layouts; textRole: "name"
                 currentIndex: root.libraryDraft.layouts.findIndex(value => value.id === root.selectedLayoutId)
@@ -279,6 +280,7 @@ Popup {
                     Layout.fillWidth: true; columns: 2; columnSpacing: 10; rowSpacing: root.height < 650 ? 4 : 8
                     UiText { text: "Монитор"; font.pixelSize: 12; color: Theme.muted }
                     ComboBox {
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: root.outputOptions; textRole: "label"
                         currentIndex: root.selectedPlacement ? root.outputOptions.findIndex(item => item.name === root.selectedPlacement.output) : -1
                         Accessible.name: "Монитор для виджета"
@@ -286,6 +288,7 @@ Popup {
                     }
                     UiText { text: "Группа"; font.pixelSize: 12; color: Theme.muted }
                     ComboBox {
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: root.groupOptions; textRole: "label"
                         currentIndex: root.selectedPlacement ? root.groupOptions.findIndex(item => item.id === (root.selectedPlacement.group || "")) : -1
                         enabled: !root.protectedLayout
@@ -294,6 +297,7 @@ Popup {
                     }
                     UiText { text: "По горизонтали"; font.pixelSize: 12; color: Theme.muted }
                     ComboBox {
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: ["Слева", "По центру", "Справа"]
                         currentIndex: root.selectedPlacement ? ["left", "center", "right"].indexOf(root.selectedPlacement.horizontal) : -1
                         Accessible.name: "Горизонтальная привязка"
@@ -301,6 +305,7 @@ Popup {
                     }
                     UiText { text: "По вертикали"; font.pixelSize: 12; color: Theme.muted }
                     ComboBox {
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         Layout.fillWidth: true; implicitHeight: root.height < 650 ? 28 : 34; model: ["Сверху", "По центру", "Снизу"]
                         currentIndex: root.selectedPlacement ? ["top", "center", "bottom"].indexOf(root.selectedPlacement.vertical) : -1
                         Accessible.name: "Вертикальная привязка"

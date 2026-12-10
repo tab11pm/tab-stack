@@ -231,4 +231,11 @@ ShellRoot {
             output: modelData
         }
     }
+    Variants {
+        model: Quickshell.screens
+        WindowOverview {
+            required property var modelData
+            output: modelData
+        }
+    }
 }

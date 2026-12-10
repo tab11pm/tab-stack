@@ -140,7 +140,7 @@ compared with these source references; no personal desktop screenshot is bundled
 Activity accounting is off until `SHOJI_ENABLE_ACTIVITY=1` is set in the installed
 integration file. Both the QML collector and its direct Python entrypoint enforce
 this choice before creating history or probing desktop state. After opting in,
-`Super+Ctrl+T` pauses/resumes tracking. Viewing mode keeps passive viewing time
+`Super+Ctrl+T` pauses/resumes tracking; the pause also ends on the first input after 5 idle minutes. Viewing mode keeps passive viewing time
 and inhibits this shell's optional automatic sleep. Activity history stays in
 `$XDG_STATE_HOME/shoji-shell/activity.sqlite3`; it is never part of the source.
 

@@ -273,6 +273,7 @@ FocusScope {
         spacing: 8
         UiText { text: "Группа"; color: Theme.muted; font.pixelSize: 12 }
         ComboBox {
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             id: groupChoice
             Layout.fillWidth: true
             implicitHeight: 36
@@ -358,10 +359,11 @@ FocusScope {
                     name: kind.index === 1 ? "play" : "image"
                     tint: kind.selected ? Theme.accent : Theme.muted
                 }
-                MouseArea { anchors.fill: parent; onClicked: { root.setAnimated(kind.index === 1); root.focusRow(-1); } }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.setAnimated(kind.index === 1); root.focusRow(-1); } }
             }
         }
         Switch {
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
             id: spanSwitch
             implicitWidth: 100
             implicitHeight: 46
@@ -723,6 +725,7 @@ FocusScope {
             MouseArea {
                 id: hit
                 anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
                 onClicked: { layouts.currentIndex = layoutCard.index; root.layoutTouched = true; root.focusRow(1); }
             }
         }

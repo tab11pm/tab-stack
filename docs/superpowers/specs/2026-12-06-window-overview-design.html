@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обзор окон</title>
+<style>
+  :root {
+    --bg: #11111b; --surface: #1e1e2e; --raised: #313244; --hover: #45475a;
+    --ink: #cdd6f4; --muted: #a6adc8; --line: rgba(205,214,244,.10);
+    --accent: #cba6f7; --mint: #7dffc4; --pink: #ff99d6; --danger: #f38ba8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Noto Sans", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; font-weight: 600; }
+  h2 { font-size: 19px; margin: 40px 0 10px; font-weight: 600; }
+  p { margin: 0 0 12px; color: var(--muted); max-width: 760px; }
+  p b, li b { color: var(--ink); font-weight: 600; }
+  ul, ol { color: var(--muted); padding-left: 20px; max-width: 760px; }
+  li { margin-bottom: 6px; }
+  code { background: var(--surface); padding: 1px 6px; border-radius: 6px; font-size: 13px; color: var(--ink); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+
+  .stage { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(circle at 20% 25%, #3b2d5c 0, transparent 45%), radial-gradient(circle at 85% 80%, #1f4a48 0, transparent 50%), #161622; }
+  .bar { position: absolute; left: 0; right: 0; top: 0; height: 5%; background: rgba(17,17,27,.75); }
+  .dock { position: absolute; left: 35%; right: 35%; bottom: 1.5%; height: 6%; border-radius: 12px; background: rgba(17,17,27,.75); }
+  .w { position: absolute; border-radius: 8px; border: 1px solid rgba(205,214,244,.22); overflow: hidden; cursor: pointer;
+    display: flex; flex-direction: column; font-size: 12px; }
+  .w i { display: block; height: 18px; background: rgba(17,17,27,.55); flex: none; }
+  .w span { margin: auto; font-style: normal; color: rgba(17,17,27,.8); font-weight: 600; }
+  .w.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .label { position: absolute; transform: translate(-50%, 6px); font-size: 12px; padding: 2px 10px; border-radius: 99px;
+    background: rgba(17,17,27,.8); pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 14px 0; color: var(--muted); }
+  .controls input[type=range] { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  button { font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); }
+  svg text { font: 13px "Noto Sans", system-ui, sans-serif; fill: var(--ink); }
+  svg .m { fill: var(--muted); font-size: 12px; }
+  .no { color: var(--danger); }
+  .yes { color: var(--mint); }
+  @media (max-width: 560px) { .w { font-size: 9px; } .w i { height: 9px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Обзор окон: четыре пальца вверх</h1>
+  <p>Провёл четырьмя пальцами вверх — все окна рабочего стола разлетелись уменьшенными по экрану.
+     Кликнул по нужному — оно стало активным. Полный текст:
+     <code>2026-12-06-window-overview-design.md</code> рядом с этим файлом.</p>
+
+  <h2>Попробуй</h2>
+  <p>Ползунок — это твои пальцы на тачпаде. Окна едут за ними, а не прыгают.
+     Одно окно в начале стоит <b>за правым краем экрана</b>: это плитка, до которой сейчас надо листать.</p>
+  <div class="stage" id="stage"><div class="bar"></div><div class="dock"></div></div>
+  <div class="controls">
+    <span>пальцы вниз</span>
+    <input id="p" type="range" min="0" max="1" step="0.01" value="0" aria-label="Ход жеста">
+    <span>пальцы вверх</span>
+    <button id="add">Ещё окно</button>
+    <button id="del">Убрать окно</button>
+  </div>
+  <p id="hint">Потяни ползунок вправо. В открытом обзоре наведи на окно и кликни.</p>
+
+  <h2>Как это устроено</h2>
+  <p>Представь витрину. <b>Композитор</b> — рабочий, который двигает и уменьшает сами окна.
+     <b>Оболочка</b> — прозрачное стекло перед витриной: окна за ним видны, но палец упирается в стекло.
+     Стекло замечает, куда ты нажал, и говорит рабочему, какое окно выбрать.</p>
+  <div class="card">
+    <svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Схема: тачпад, композитор, оболочка">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 10 5 0 10z" fill="#a6adc8"/></marker></defs>
+      <g fill="#313244" stroke="rgba(205,214,244,.18)">
+        <rect x="10" y="80" width="170" height="80" rx="12"/>
+        <rect x="290" y="30" width="260" height="180" rx="12"/>
+        <rect x="660" y="30" width="230" height="180" rx="12"/>
+      </g>
+      <text x="95" y="115" text-anchor="middle">Тачпад</text>
+      <text x="95" y="136" text-anchor="middle" class="m">4 пальца вверх</text>
+      <text x="420" y="60" text-anchor="middle">Композитор (ShojiWM)</text>
+      <text x="420" y="92" text-anchor="middle" class="m">считает, где встанет каждое окно</text>
+      <text x="420" y="114" text-anchor="middle" class="m">уменьшает и сдвигает настоящие окна</text>
+      <text x="420" y="136" text-anchor="middle" class="m">три пальца не трогает</text>
+      <text x="420" y="180" text-anchor="middle" style="fill:#cba6f7">новый файл overview.ts</text>
+      <text x="775" y="60" text-anchor="middle">Оболочка (Quickshell)</text>
+      <text x="775" y="92" text-anchor="middle" class="m">прозрачный слой поверх окон</text>
+      <text x="775" y="114" text-anchor="middle" class="m">рамка и название под курсором</text>
+      <text x="775" y="136" text-anchor="middle" class="m">ловит клик и Esc</text>
+      <text x="775" y="180" text-anchor="middle" style="fill:#cba6f7">Overview.qml + WindowOverview.qml</text>
+      <g stroke="#a6adc8" stroke-width="1.5" fill="none" marker-end="url(#a)">
+        <path d="M180 120H288"/><path d="M550 90H658"/><path d="M660 160H552"/>
+      </g>
+      <text x="605" y="80" text-anchor="middle" class="m">где окна</text>
+      <text x="605" y="182" text-anchor="middle" class="m">выбрано это</text>
+    </svg>
+  </div>
+
+  <h2>Почему так, а не иначе</h2>
+  <ul>
+    <li><span class="yes">Выбрано:</span> <b>двигать настоящие окна.</b> Как на Маке: окна летят за пальцами, видео в них не замирает.</li>
+    <li><span class="no">Отброшено:</span> <b>показать фотографии окон.</b> Сфотографировать можно только экран целиком,
+        а на нём не видно перекрытых окон и плиток за краем.</li>
+    <li><span class="no">Отброшено:</span> <b>сделать всё в композиторе.</b> Он не умеет ловить клик мимо окна и Esc — обзор было бы нечем закрыть.</li>
+  </ul>
+
+  <h2>Что сделано и как поставить</h2>
+  <p>Код написан и лежит в репозитории, <b>на живой рабочий стол не установлен</b>. Логика проверена без рабочего стола:
+     раскладка, жест, клики, пустой стол. Сам жест и вид окон на видеокарте я проверить не могу — это твоя часть.</p>
+  <div class="card">
+    <ol>
+      <li>Установить: <code>bash dotfiles/scripts/deploy-window-overview.sh</code>. Скрипт ничего не трогает, если файлы на столе уже менялись, и сохраняет прежние версии.</li>
+      <li>Нажать <code>Super+Shift+R</code>, чтобы композитор перечитал конфиг.</li>
+      <li>Провести четырьмя пальцами вверх. Без тачпада: <code>quickshell ipc --path ~/.config/shoji-shell call overview toggle</code>.</li>
+    </ol>
+    <p>Если что-то пошло не так, скрипт в конце печатает команду отката.</p>
+  </div>
+  <p><b>Отдельной пробы не было.</b> Уменьшение окон на видеокарте в этом рабочем столе ещё ни разу не включалось, и в проекте я обещал
+     сначала попробовать на одном окне. По исходникам установленного композитора видно, что он это умеет, поэтому я поставил всё сразу:
+     первый запуск и есть проба, а тебе на один заход меньше.</p>
+
+  <h2>Вторая правка: все столы и три пальца</h2>
+  <p>Ты поставил первую версию и попросил два изменения. Оба сделаны, ставятся тем же скриптом.</p>
+  <div class="card">
+    <svg viewBox="0 0 900 200" width="100%" role="img" aria-label="Жесты: четыре пальца вверх и три пальца в стороны">
+      <g fill="#313244" stroke="rgba(205,214,244,.18)">
+        <rect x="10" y="20" width="420" height="160" rx="12"/><rect x="470" y="20" width="420" height="160" rx="12"/>
+      </g>
+      <text x="220" y="48" text-anchor="middle">Четыре пальца вверх</text>
+      <text x="220" y="70" text-anchor="middle" class="m">окна всех рабочих столов, по порядку столов</text>
+      <g stroke="rgba(205,214,244,.3)">
+        <rect x="40" y="90" width="70" height="50" rx="5" fill="#cba6f7"/><rect x="120" y="90" width="70" height="50" rx="5" fill="#cba6f7"/>
+        <rect x="215" y="90" width="70" height="50" rx="5" fill="#7dffc4"/>
+        <rect x="310" y="90" width="90" height="50" rx="5" fill="#89b4fa"/>
+      </g>
+      <text x="115" y="162" text-anchor="middle" class="m">стол 1</text><text x="250" y="162" text-anchor="middle" class="m">стол 2</text><text x="355" y="162" text-anchor="middle" class="m">стол 3</text>
+      <text x="680" y="48" text-anchor="middle">Три пальца влево и вправо</text>
+      <text x="680" y="70" text-anchor="middle" class="m">следующее и предыдущее окно</text>
+      <g stroke="rgba(205,214,244,.3)">
+        <rect x="530" y="92" width="80" height="56" rx="5" fill="#45475a"/><rect x="640" y="86" width="90" height="66" rx="5" fill="#cba6f7"/><rect x="760" y="92" width="80" height="56" rx="5" fill="#45475a"/>
+      </g>
+      <g stroke="#a6adc8" stroke-width="1.5" fill="none" marker-end="url(#a)"><path d="M632 120H616"/><path d="M738 120H754"/></g>
+      <text x="570" y="172" text-anchor="middle" class="m">пальцы вправо</text><text x="800" y="172" text-anchor="middle" class="m">пальцы влево</text>
+    </svg>
+  </div>
+  <ul>
+    <li><b>Все столы.</b> Окна скрытых столов проявляются по мере движения пальцев. Клик по такому окну переключает и стол, и окно.</li>
+    <li><b>Три пальца.</b> Один свайп — одно окно. Раньше на столе без плитки этот жест ничего не делал.</li>
+    <li><b>Что не проверено:</b> переключение тремя пальцами проверено только типами. У оконного менеджера нет стенда, смотреть надо на живом столе.</li>
+  </ul>
+
+  <h2>На что посмотреть на живом столе</h2>
+  <ul>
+    <li>В обзоре видны окна со всех рабочих столов; клик по окну с другого стола переключает на него.</li>
+    <li>Три пальца влево и вправо переключают окна; три пальца вверх и вниз по-прежнему меняют рабочий стол.</li>
+    <li>Окна уменьшаются и едут за пальцами; рамки, заголовки и шейдеры окон целы.</li>
+    <li>Окна попадают ровно в подсвеченные рамки. Если рамка стоит рядом с окном, а не на нём — скажи, это одна поправка в формуле.</li>
+    <li>Отпустил на середине — окна вернулись. Четыре пальца вниз, Esc и клик мимо закрывают обзор.</li>
+    <li>После клика активным остаётся выбранное окно, а не то, что оказалось под курсором.</li>
+    <li>Плитка за краем экрана приезжает в обзор. Второй монитор показывает свои окна.</li>
+    <li>Трёхпальцевые жесты рабочих столов работают как раньше.</li>
+    <li>Полный ход пальцев (300 пикселей) удобен. Если нет — это одно число.</li>
+  </ul>
+
+  <h2>Проверь это</h2>
+  <p>Эти решения я принял сам. Скажи, если что-то не так.</p>
+  <ol>
+    <li><b>Нет полоски рабочих столов сверху.</b> На картинке при выборе она была. Могу добавить номера столов с переключением по клику.</li>
+    <li><b>На каждом мониторе свои окна</b>, обзор открывается на всех мониторах сразу.</li>
+    <li><b>Окна стоят ровными рядами</b>, а не возле своих прежних мест, как на Маке. Так они никогда не перекрываются.</li>
+    <li><b>Закрытие:</b> четыре пальца вниз, Esc или клик мимо окон. Горячей клавиши нет.</li>
+    <li><b>Обои не затемняются.</b></li>
+    <li><b>Свёрнутые окна не показываются.</b> Окна всех рабочих столов теперь показываются, по порядку столов.</li>
+    <li><b>Три пальца влево и вправо:</b> на столе без плитки окна переключаются по порядку открытия, по кругу. Влево — следующее, вправо — предыдущее.</li>
+    <li><b>На столе с плиткой</b> жест сначала листает плитки, как раньше. Окна он переключает, только когда листать некуда.</li>
+    <li><b>Полноэкранное окно</b> показывается как обычная плитка.</li>
+    <li><b>Проверку проекта отдельным агентом я пропустил:</b> главный вопрос решает только проба на живом столе.</li>
+    <li><b>Клик по уже активному окну только закрывает обзор.</b> Иначе это окно свернулось бы: так здесь устроен повторный клик по активному окну.</li>
+    <li><b>На пустом рабочем столе обзор не открывается.</b></li>
+    <li><b>Клик по панели или доку при открытом обзоре закрывает обзор</b>, а не нажимает кнопку под ним.</li>
+    <li><b>Подпись окна не обновляется</b>, пока обзор открыт.</li>
+  </ol>
+
+  <h2>Чего не будет в первой версии</h2>
+  <p>Выбора окна стрелками, закрытия окна прямо из обзора, перетаскивания окон между столами, жеста по горизонтали, настройки числа пальцев.</p>
+</main>
+
+<script>
+// Та же раскладка, что описана в проекте: ряды, общий масштаб не больше 1.
+const W = 1600, H = 900, AREA = { x: 48, y: 93, w: 1504, h: 690 }, GAP = 28;
+const COLORS = ["#cba6f7", "#7dffc4", "#ff99d6", "#89b4fa", "#f9e2af", "#fab387", "#94e2d5", "#f38ba8"];
+const NAMES = ["Firefox", "Ghostty", "Telegram", "Zed", "Файлы", "Steam", "Музыка", "Заметки"];
+let wins = [
+  { x: 40, y: 70, w: 760, h: 700 }, { x: 820, y: 70, w: 740, h: 340 },
+  { x: 820, y: 430, w: 740, h: 340 }, { x: 1580, y: 70, w: 760, h: 700 },
+];
+function layout(list) {
+  const order = list.map((w, i) => i).sort((a, b) => list[a].x - list[b].x || list[a].y - list[b].y);
+  let best = null;
+  for (let rows = 1; rows <= order.length; rows++) {
+    const per = Math.ceil(order.length / rows), rowH = (AREA.h - GAP * (rows - 1)) / rows;
+    const groups = []; for (let i = 0; i < order.length; i += per) groups.push(order.slice(i, i + per));
+    let s = 1;
+    for (const g of groups) {
+      const tall = Math.max(...g.map(i => list[i].h)), wide = g.reduce((t, i) => t + list[i].w, 0);
+      s = Math.min(s, rowH / tall, (AREA.w - GAP * (g.length - 1)) / wide);
+    }
+    if (!best || s > best.s + 1e-6) best = { s, groups, rowH };
+  }
+  const out = [];
+  best.groups.forEach((g, r) => {
+    const total = g.reduce((t, i) => t + list[i].w * best.s, 0) + GAP * (g.length - 1);
+    let x = AREA.x + (AREA.w - total) / 2;
+    for (const i of g) {
+      const w = list[i].w * best.s, h = list[i].h * best.s;
+      out[i] = { x, y: AREA.y + r * (best.rowH + GAP) + (best.rowH - h) / 2, w, h };
+      x += w + GAP;
+    }
+  });
+  return out;
+}
+const stage = document.getElementById("stage"), slider = document.getElementById("p"), hint = document.getElementById("hint");
+const label = Object.assign(document.createElement("div"), { className: "label", hidden: true });
+function draw() {
+  const p = +slider.value, target = layout(wins);
+  stage.querySelectorAll(".w").forEach(n => n.remove());
+  label.hidden = true; stage.append(label);
+  wins.forEach((a, i) => {
+    const b = target[i], mix = k => a[k] + (b[k] - a[k]) * p;
+    const el = document.createElement("div"); el.className = "w";
+    el.style.cssText = `left:${mix("x") / W * 100}%;top:${mix("y") / H * 100}%;width:${mix("w") / W * 100}%;height:${mix("h") / H * 100}%;background:${COLORS[i % 8]}`;
+    el.innerHTML = `<i></i><span>${NAMES[i % 8]}</span>`;
+    if (p === 1) {
+      el.onmouseenter = () => { el.classList.add("on"); label.textContent = NAMES[i % 8]; label.hidden = false;
+        label.style.left = (b.x + b.w / 2) / W * 100 + "%"; label.style.top = (b.y + b.h) / H * 100 + "%"; };
+      el.onmouseleave = () => { el.classList.remove("on"); label.hidden = true; };
+      el.onclick = e => { e.stopPropagation(); hint.textContent = `Выбрано окно «${NAMES[i % 8]}»: обзор закрылся, окно стало активным.`; slider.value = 0; draw(); };
+    }
+    stage.append(el);
+  });
+}
+stage.onclick = () => { if (+slider.value === 1) { hint.textContent = "Клик мимо окон: обзор закрылся, ничего не переключилось."; slider.value = 0; draw(); } };
+slider.oninput = draw;
+slider.onchange = () => { slider.value = +slider.value > 0.5 ? 1 : 0; draw();
+  hint.textContent = +slider.value ? "Обзор открыт. Наведи на окно и кликни, или кликни мимо." : "Отпустил раньше середины: окна вернулись на место."; };
+document.getElementById("add").onclick = () => { if (wins.length < 12) wins.push({ x: 200 + wins.length * 90, y: 150 + wins.length * 30, w: 620, h: 420 }); draw(); };
+document.getElementById("del").onclick = () => { if (wins.length > 1) wins.pop(); draw(); };
+draw();
+// Самопроверка раскладки: окна внутри области и не пересекаются.
+for (let n = 1; n <= 12; n++) {
+  const list = Array.from({ length: n }, (_, i) => ({ x: i * 137 % 900, y: i * 71 % 300, w: 400 + i * 53 % 500, h: 300 + i * 97 % 400 }));
+  const r = layout(list);
+  r.forEach((a, i) => {
+    console.assert(a.x >= AREA.x - 1 && a.y >= AREA.y - 1 && a.x + a.w <= AREA.x + AREA.w + 1 && a.y + a.h <= AREA.y + AREA.h + 1, "вне области", n, i);
+    r.forEach((b, j) => console.assert(i >= j || a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1, "пересечение", n, i, j));
+  });
+}
+</script>
+</body>
+</html>

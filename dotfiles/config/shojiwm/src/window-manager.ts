@@ -167,6 +167,8 @@ const WORKSPACE_GESTURE_FINGERS = 3;
 const WORKSPACE_GESTURE_AXIS_LOCK_PX = 8;
 const WORKSPACE_GESTURE_THRESHOLD_RATIO = 0.22;
 const WORKSPACE_GESTURE_VELOCITY_THRESHOLD = 900;
+// Finger travel (logical px) for a three-finger horizontal swipe to switch windows.
+const WINDOW_SWITCH_GESTURE_PX = 60;
 const WORKSPACE_KINETIC_SCROLL_MIN_VELOCITY = 120;
 const WORKSPACE_KINETIC_SCROLL_MAX_VELOCITY = 5000;
 const WORKSPACE_KINETIC_SCROLL_STOP_VELOCITY = 18;
@@ -670,12 +672,15 @@ export class HybridWindowManager {
     if (this.workspaceGestureMode === "workspace-scroll") {
       this.workspaceGestureMode = null;
       this.workspaceGesture = null;
-      this.finishWorkspaceScrollGesture(event);
+      const switched = this.finishWorkspaceScrollGesture(event);
       this.workspaceScrollGestureRectAnimationsCancelled = false;
-      this.focusWindowAtPointerPosition(
-        event.position ?? this.lastPointerPosition,
-        event.outputName,
-      );
+      // The pointer must not take the focus back from the window just switched to.
+      if (!switched) {
+        this.focusWindowAtPointerPosition(
+          event.position ?? this.lastPointerPosition,
+          event.outputName,
+        );
+      }
       return;
     }
 
@@ -2839,22 +2844,40 @@ export class HybridWindowManager {
     this.applyWorkspaceStackPolicy(workspace);
   }
 
-  private finishWorkspaceScrollGesture(event: GestureSwipeEvent) {
+  /** Returns true when the swipe switched windows instead of scrolling. */
+  private finishWorkspaceScrollGesture(event: GestureSwipeEvent): boolean {
     if (event.phase !== "end") {
-      return;
+      return false;
     }
 
     const monitor = this.gestureMonitor(event);
     const workspace = this.workspaceForMonitor(monitor);
-    if (!workspace?.isTiled) {
-      return;
+    if (!workspace) {
+      return false;
+    }
+
+    // Nothing scrolled during this gesture (a floating workspace, or every
+    // tile already fits): the swipe switches windows instead. Fingers left go
+    // to the next window, the same direction scrolling reveals.
+    if (!this.workspaceScrollGestureRectAnimationsCancelled) {
+      if (Math.abs(event.totalX) < WINDOW_SWITCH_GESTURE_PX) {
+        return false;
+      }
+      const direction = event.totalX < 0 ? 1 : -1;
+      if (workspace.isTiled) {
+        workspace.focusRelative(direction);
+        this.applyWorkspaceStackPolicy(workspace);
+      } else {
+        workspace.focusCycle(direction);
+      }
+      return true;
     }
 
     // Fingers lifted while caught on a snap position: stay caught, no glide.
     if (this.workspaceScrollSnapLatch) {
       this.workspaceScrollSnapLatch = null;
       this.workspaceScrollGestureSpeed = null;
-      return;
+      return false;
     }
     this.workspaceScrollGestureSpeed = null;
 
@@ -2870,6 +2893,7 @@ export class HybridWindowManager {
       },
       this.workspaceGestureSpeed.workspaceScrollSnapMaxVelocity,
     );
+    return false;
   }
 
   private updateWorkspaceGesture(event: GestureSwipeEvent) {
@@ -5527,6 +5551,23 @@ export class Workspace {
       direction < 0 ? b.center - a.center : a.center - b.center,
     );
     return candidates[0].index - direction;
+  }
+
+  /** Floating workspace: focus the next window in the stable window order, wrapping around. */
+  public focusCycle(direction: -1 | 1) {
+    const windows = this.windows.filter(
+      (window) =>
+        !window.state[WINDOW_STATE_MINIMIZED]() &&
+        !isMateEngineWindow(window) &&
+        !isPictureInPictureWindow(window) &&
+        !isSteamNotificationWindow(window),
+    );
+    if (windows.length === 0) {
+      return;
+    }
+    const current = windows.findIndex((window) => window.isFocused());
+    const next = current < 0 ? 0 : (current + direction + windows.length) % windows.length;
+    windows[next].focus();
   }
 
   public focusActiveWindow() {
