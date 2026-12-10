@@ -17,6 +17,7 @@ Bindings live in `shojiwm/src/index.tsx`; behavior lives in `src/window-manager.
 | `Super+L` | Lock the session with the custom Quickshell locker |
 | `Super+E` | Dolphin |
 | `Super+W` | Wallpaper and widget preset picker |
+| `Super+A` | Toggle window overview (same as four fingers up) |
 | `Super+Shift+S` | Screenshot editor on the current monitor |
 | `Super+Q` | Close focused window |
 | `Super+S` | Toggle tiling for the current workspace |
@@ -41,6 +42,14 @@ apply them. `Super+K`, `Super+Shift+K`, compositor reload and session exit remai
 manager and recovery controls stay reachable. Alt+Tab and Alt+Shift+Tab also stay
 fixed because the switcher commits on Alt release. The installer preserves this local
 file and never publishes personal commands.
+
+Four fingers up open the window overview: the windows of every
+workspace of each monitor shrink into rows, workspace by workspace, tiles beyond
+the screen edge included.
+Click a window to switch to it; click elsewhere, press Escape or swipe four fingers
+down to close. The windows follow the fingers, and the travel and flick thresholds
+are the constants at the top of `shojiwm/src/overview.ts`. Check the logic with
+`node dotfiles/scripts/check-overview.mjs`.
 
 Keyboard layouts are `us,ru`, toggled with Alt+Shift. Change the input configuration
 for your languages and pointer/trackpad preferences. The public setup does not

@@ -77,6 +77,8 @@ BatteryPanel 1.0 BatteryPanel.qml
 
 singleton Switcher 1.0 Switcher.qml
 WindowSwitcher 1.0 WindowSwitcher.qml
+singleton Overview 1.0 Overview.qml
+WindowOverview 1.0 WindowOverview.qml
 singleton NightLight 1.0 NightLight.qml
 NightLightSettings 1.0 NightLightSettings.qml
 singleton IdleSleep 1.0 IdleSleep.qml
