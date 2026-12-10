@@ -3,8 +3,9 @@
 Open the system panel → **Мониторы** (Monitors). Select a screen in the diagram
 or by connector name. Dragging snaps its edges to another output without overlap;
 arrow keys move the focused screen by 20 logical pixels. Enter selects it.
-**Сделать главным** chooses the primary output for the panel, dock and widgets
-whose placement is `primary`.
+**Сделать главным** chooses the primary output for notifications, on-screen
+indicators and widgets whose placement is `primary`. The top panel and dock
+appear on each extended display.
 
 **Выключить** turns the selected screen off (the last active screen cannot be
 turned off); **Зеркало <имя>** shows another screen's picture on it; **Расширить**
