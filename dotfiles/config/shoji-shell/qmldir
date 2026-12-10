@@ -52,6 +52,7 @@ GithubReposWidget 1.0 GithubReposWidget.qml
 TickTickGoalsWidget 1.0 TickTickGoalsWidget.qml
 TickTickAddWidget 1.0 TickTickAddWidget.qml
 TickTickTodayWidget 1.0 TickTickTodayWidget.qml
+PhoneCameraWidget 1.0 PhoneCameraWidget.qml
 NekoWidget 1.0 NekoWidget.qml
 SessionResumeWidget 1.0 SessionResumeWidget.qml
 ProfileWidget 1.0 ProfileWidget.qml
