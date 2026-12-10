@@ -30,7 +30,7 @@ ShellRoot {
     property string panelPage: ""
     property string shortcutsOutput: ""
     property bool shortcutManagerOpen: false
-    property bool panelReady: false
+    readonly property bool panelReady: screenShells.instances.some(instance => instance.panelReady)
     property var desktopMusic: null
     Binding {
         target: Media
@@ -176,7 +176,6 @@ ShellRoot {
             }
         }
     }
-    // Backgrounds belong to every output; desktop controls stay on the primary.
     Variants {
         model: Quickshell.screens
         WallpaperScreen {
@@ -199,7 +198,8 @@ ShellRoot {
         placement: WidgetLayouts.placement("hermes")
     }
     Variants {
-        model: root.primaryOutput ? [root.primaryOutput] : []
+        id: screenShells
+        model: Quickshell.screens
         ScreenShell {
             required property var modelData
             output: modelData

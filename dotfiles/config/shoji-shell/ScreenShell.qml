@@ -13,6 +13,8 @@ Scope {
     required property var output
     required property var shell
     property bool chromeFullscreen: false
+    readonly property bool primary: output === shell.primaryOutput
+    property bool panelReady: false
     readonly property var projection: WindowManager.screenProjection(output)
     readonly property var workspaces: projection ? projection.windowsets.filter(w => w.shouldDisplay).slice().sort((a, b) => Number(a.name.split(":").pop()) - Number(b.name.split(":").pop())) : []
     readonly property bool panelOpen: shell.panelScreen === output.name && shell.panelPage !== ""
@@ -79,7 +81,7 @@ Scope {
         anchors.bottom: true
         margins.bottom: 126
         implicitWidth: 320; implicitHeight: 68
-        visible: Osd.visible
+        visible: screenShell.primary && Osd.visible
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -455,7 +457,7 @@ Scope {
         PopupWindow {
         id: popup
         Binding {
-            target: screenShell.shell
+            target: screenShell
             property: "panelReady"
             value: screenShell.panelOpen && !popup.dismissed && popup.backingWindowVisible && popup.reveal === 1
         }
@@ -559,7 +561,7 @@ Scope {
                             id: controlCentre
                             Layout.fillWidth: true
                             visible: popup.displayedPage === "controls"
-                            active: screenShell.shell.panelReady && popup.displayedPage === "controls"
+                            active: screenShell.panelReady && popup.displayedPage === "controls"
                             stats: screenShell.shell.stats
                         }
                         BatteryPanel {
@@ -655,7 +657,7 @@ Scope {
         anchors { top: true; right: true }
         margins { top: 62; right: 16 }
         implicitWidth: 368; implicitHeight: toastCard.implicitHeight + 16
-        readonly property var requestedToast: screenShell.panelOpen ? null : Notifications.toast
+        readonly property var requestedToast: screenShell.primary && !screenShell.panelOpen ? Notifications.toast : null
         property var displayedToast: null
         property real reveal: requestedToast ? 1 : 0
         visible: requestedToast !== null || reveal > 0
