@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set Hot Key"
+  short_description: "Горячие клавиши для tab-stack и текущего ShojiWM"
+  default_prompt: "Use $set-hot-key to apply my requested key combinations and actions to tab-stack and my installed desktop."
