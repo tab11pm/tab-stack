@@ -35,6 +35,40 @@ Singleton {
         setter.command = ["powerprofilesctl", "set", profile];
         setter.running = true;
     }
+    // Low battery: a persistent alert and a drop to power-saver; the charger
+    // gives the previous profile back. A profile picked by hand meanwhile is kept.
+    readonly property bool low: present && UPower.onBattery && percentage <= 15
+    property bool alert: false
+    property int nextAlertPercentage: 15
+    function syncAlert() {
+        if (!low) {
+            alert = false;
+            nextAlertPercentage = 15;
+        } else if (!alert && percentage <= nextAlertPercentage) {
+            alert = true;
+        }
+    }
+    function acknowledgeAlert() {
+        nextAlertPercentage = percentage - 5;
+        alert = false;
+    }
+    property bool lowHandled: false
+    property string restoreProfile: ""
+    function syncSaver() {
+        // Profiles arrive asynchronously; the reader re-runs this after every list.
+        if (busy || profiles.length === 0) return;
+        if (low && !lowHandled) {
+            lowHandled = true;
+            if (activeProfile !== "power-saver") { restoreProfile = activeProfile; setProfile("power-saver"); }
+        } else if (!low && lowHandled) {
+            lowHandled = false;
+            if (restoreProfile !== "" && activeProfile === "power-saver") setProfile(restoreProfile);
+            restoreProfile = "";
+        }
+    }
+    onLowChanged: { syncAlert(); syncSaver(); }
+    onPercentageChanged: syncAlert()
+    onProfilesChanged: syncSaver()
     Process {
         id: reader
         command: ["powerprofilesctl", "list"]
