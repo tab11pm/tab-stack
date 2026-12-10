@@ -10,6 +10,28 @@ Item {
     property string selectedId: ""
     signal selected(string widgetId)
     signal moved(string widgetId, string outputName, real localX, real localY)
+    signal removed(string widgetId)
+    focus: true
+    activeFocusOnTab: true
+    // Keys live on the canvas, not the tile: moving rebuilds the tile Repeater and would drop its focus.
+    Keys.onPressed: event => {
+        const placement = draft.layout.widgets[selectedId];
+        if (!placement) return;
+        if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            removed(selectedId); event.accepted = true; return;
+        }
+        const step = event.modifiers & Qt.ShiftModifier ? 50 : 10;
+        const shift = ({ [Qt.Key_Left]: [-step, 0], [Qt.Key_Right]: [step, 0], [Qt.Key_Up]: [0, -step], [Qt.Key_Down]: [0, step] })[event.key];
+        if (!shift) return;
+        const name = LayoutState.resolveOutput(placement.output, screens, primary);
+        const screen = screens.find(s => s.name === name);
+        if (!screen) return;
+        const size = sizeFor(selectedId, screen);
+        const start = LayoutState.toPosition(placement, size.width, size.height, screen);
+        const position = LayoutState.clampPosition(start.x, start.y, size.width, size.height, screen);
+        moved(selectedId, name, position.x + shift[0], position.y + shift[1]);
+        event.accepted = true;
+    }
     readonly property real desktopLeft: screens.length ? Math.min(...screens.map(s => s.x)) : 0
     readonly property real desktopTop: screens.length ? Math.min(...screens.map(s => s.y)) : 0
     readonly property real desktopWidth: screens.length ? Math.max(...screens.map(s => s.x + s.width)) - desktopLeft : 1
@@ -28,7 +50,8 @@ Item {
         const entry = LayoutState.catalog.find(item => item.id === id);
         if (!entry) return { width: 100, height: 80 };
         const scale = Math.min(1, (screen.width - 32) / entry.width, (screen.height - 152) / entry.height);
-        return { width: entry.width * Math.max(0, scale), height: entry.height * Math.max(0, scale) };
+        // Members of a group share the width of the widest one.
+        return { width: LayoutState.groupWidth(LayoutState.members(draft.layout.widgets, id), id) * Math.max(0, scale), height: entry.height * Math.max(0, scale) };
     }
     Rectangle { anchors.fill: parent; radius: 10; color: Theme.surface; border.color: Theme.line }
     Repeater {
@@ -66,18 +89,9 @@ Item {
                     color: root.selectedId === modelData ? Qt.tint(Theme.raised, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)) : Theme.hover
                     border.color: root.selectedId === modelData ? Theme.accent : Theme.line
                     border.width: root.selectedId === modelData ? 2 : 1
-                    activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: (entry ? entry.label : modelData) + " · " + monitor.modelData.name
                     Accessible.onPressAction: root.selected(tile.modelData)
-                    Keys.onPressed: event => {
-                        const shifts = ({ [Qt.Key_Left]: [-10, 0], [Qt.Key_Right]: [10, 0], [Qt.Key_Up]: [0, -10], [Qt.Key_Down]: [0, 10] });
-                        const shift = shifts[event.key];
-                        if (!shift) return;
-                        root.selected(tile.modelData);
-                        root.moved(tile.modelData, monitor.modelData.name, tile.position.x + shift[0], tile.position.y + shift[1]);
-                        event.accepted = true;
-                    }
                     UiText { anchors.fill: parent; anchors.margins: 4; text: tile.entry ? tile.entry.label : tile.modelData; font.pixelSize: 10; wrapMode: Text.Wrap; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
                     MouseArea {
                         id: dragArea
@@ -90,7 +104,7 @@ Item {
                         property real initialY: 0
                         property bool dragged: false
                         onPressed: mouse => {
-                            root.selected(tile.modelData); tile.forceActiveFocus();
+                            root.selected(tile.modelData); root.forceActiveFocus();
                             const point = tile.mapToItem(root, 0, 0);
                             offsetX = mouse.x; offsetY = mouse.y;
                             initialX = point.x; initialY = point.y; dragged = false;

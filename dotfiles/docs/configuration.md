@@ -26,7 +26,9 @@ Bindings live in `shojiwm/src/index.tsx`; behavior lives in `src/window-manager.
 | `Super+Down` | Restore a maximized window; otherwise minimize it |
 | `Super+D` | Show desktop; press again to restore the windows hidden by this action |
 | `Super+Left/Right` | Focus previous/next window |
-| `Super+Shift+Left/Right` | Reorder windows |
+| `Super+Ctrl+Left/Right` | Reorder windows |
+| `Super+Shift+Left/Right` | Previous/next widget preset |
+| `Super+Shift+D` | Hide all widgets; press again to restore the previous preset |
 | `Super+Ctrl+Up/Down` | Switch workspace |
 | `Super+Shift+R` | Reload compositor configuration |
 | `Super+Shift+Q` | End compositor session (save your work first) |

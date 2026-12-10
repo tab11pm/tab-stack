@@ -28,6 +28,8 @@ ShellRoot {
         || Quickshell.screens[0] || null
     property string panelScreen: ""
     property string panelPage: ""
+    // shortcut: kept in memory only, a shell restart falls back to the first preset.
+    property string layoutBeforeHide: ""
     property string shortcutsOutput: ""
     property bool shortcutManagerOpen: false
     property bool panelReady: false
@@ -48,7 +50,7 @@ ShellRoot {
     property bool statsReady: false
     property var game: ({})
     property double gameAt: 0
-    readonly property bool processStatsWanted: Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home")
+    readonly property bool processStatsWanted: Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home")
     onProcessStatsWantedChanged: {
         if (statsReady && statsProcess && statsProcess.running)
             statsProcess.write(JSON.stringify({ processes: processStatsWanted }) + "\n");
@@ -104,13 +106,29 @@ ShellRoot {
         target: "widgets"
         function toggle(outputName: string): void { WidgetEditor.toggle(outputName); }
         function cancel(): void { WidgetEditor.cancel(); }
+        // Step through presets after "empty"; "empty" is reached only via hideToggle.
+        function cycle(step: int): void {
+            const ids = WidgetLayouts.layouts.map(value => value.id).filter(id => id !== "empty");
+            if (!ids.length) return;
+            const index = ids.indexOf(Wallpapers.layoutId);
+            const next = index < 0 ? (step > 0 ? 0 : ids.length - 1) : (index + step + ids.length) % ids.length;
+            Wallpapers.activateLayout(ids[next]);
+        }
+        function hideToggle(): void {
+            if (Wallpapers.layoutId !== "empty") {
+                root.layoutBeforeHide = Wallpapers.layoutId;
+                Wallpapers.activateLayout("empty");
+            } else if (!Wallpapers.activateLayout(root.layoutBeforeHide)) {
+                cycle(1);
+            }
+        }
         function status(): string {
             return JSON.stringify({ ready: CustomWidgetLayout.ready, busy: WidgetEditor.busy,
                 targetOutput: WidgetEditor.targetOutput, layouts: WidgetLayouts.layouts.length,
                 primary: WidgetLayouts.primaryOutputName,
                 secondary: WidgetLayouts.secondaryOutput ? WidgetLayouts.secondaryOutput.name : "",
                 visibleWidgets: Object.keys(WidgetLayouts.current.widgets || {})
-                    .filter(id => !!WidgetLayouts.outputFor(id)),
+                    .filter(id => WidgetLayouts.onDesktop(id)),
                 error: CustomWidgetLayout.error });
         }
     }
@@ -145,7 +163,7 @@ ShellRoot {
         }
     }
     Process {
-        running: Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home")
+        running: Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home")
         command: ["python3", Qt.resolvedUrl("game-fps").toString().replace("file://", ""), "--watch"]
         onRunningChanged: { if (!running) { root.game = ({}); root.gameAt = 0; } }
         stdout: SplitParser {
@@ -160,8 +178,8 @@ ShellRoot {
         stdinEnabled: true
         onRunningChanged: { if (!running) root.statsReady = false; }
         running: (root.panelPage === "controls" && root.panelReady)
-            || (Wallpapers.ready && (!!WidgetLayouts.outputFor("home") && Settings.enabled("home")))
-            || (Wallpapers.ready && !!WidgetLayouts.outputFor("gaming-home"))
+            || (Wallpapers.ready && (WidgetLayouts.onDesktop("home") && Settings.enabled("home")))
+            || (Wallpapers.ready && WidgetLayouts.onDesktop("gaming-home"))
         command: ["python3", Qt.resolvedUrl("system-stats.py").toString().replace("file://", "")]
         stdout: SplitParser {
             onRead: data => {
