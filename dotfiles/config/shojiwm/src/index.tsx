@@ -519,9 +519,9 @@ function toggleRegionScreenshot() {
       "call", "screenshot", "toggle", HYBRID_WINDOW_MANAGER.getCurrentMonitorName(), geometry],
   });
 }
-defineShortcut("screenshot-region", "Super+Shift+S", toggleRegionScreenshot);
+defineShortcut("screenshot-region", "Super+MouseForward", toggleRegionScreenshot);
 
-defineShortcut("screenshot-region-mouse", "Super+MouseForward", () => {
+defineShortcut("screenshot-region-mouse", "Super+Shift+S", () => {
   COMPOSITOR.process.spawn({
     command: [`${scripts}/screenshot-region`],
   });

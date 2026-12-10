@@ -18,7 +18,8 @@ Bindings live in `shojiwm/src/index.tsx`; behavior lives in `src/window-manager.
 | `Super+E` | Dolphin |
 | `Super+W` | Wallpaper and widget preset picker |
 | `Super+A` | Toggle window overview (same as four fingers up) |
-| `Super+Shift+S` | Screenshot editor on the current monitor |
+| `Super+Shift+S` | Select a region, save the screenshot and copy it to the clipboard |
+| `Super+MouseForward` | Screenshot picker: region, window, OCR |
 | `Super+Q` | Close focused window |
 | `Super+S` | Toggle tiling for the current workspace |
 | `Super+F` | Fullscreen with client chrome |
