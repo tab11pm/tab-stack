@@ -43,6 +43,11 @@ manager and recovery controls stay reachable. Alt+Tab and Alt+Shift+Tab also sta
 fixed because the switcher commits on Alt release. The installer preserves this local
 file and never publishes personal commands.
 
+Touchpad: three fingers switch workspaces (vertical) and scroll a tiled workspace
+(horizontal). Where there is nothing to scroll (a floating workspace, or every tile
+already fits) a three-finger swipe left or right switches to the next or previous
+window instead.
+
 Four fingers up open the window overview: the windows of every
 workspace of each monitor shrink into rows, workspace by workspace, tiles beyond
 the screen edge included.
