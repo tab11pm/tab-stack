@@ -139,6 +139,7 @@ Scope {
                 Repeater {
                     model: screenShell.workspaces
                     Button {
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         id: workspaceButton
                         required property var modelData
                         width: modelData.active ? 38 : 28; height: 28
@@ -332,6 +333,7 @@ Scope {
                             Behavior on x { enabled: !app.dragging; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         }
                         Button {
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             id: appButton
                             anchors { top: parent.top; left: parent.left; right: parent.right; margins: 3 }
                             height: 40; hoverEnabled: true
@@ -339,6 +341,7 @@ Scope {
                                 enabled: app.index < Dock.split
                                 target: null
                                 yAxis.enabled: false
+                                cursorShape: Qt.ClosedHandCursor
                                 onActiveChanged: {
                                     if (active) {
                                         appList.dragFrom = app.index;
@@ -428,7 +431,7 @@ Scope {
                             enabled: modelData.enabled !== false
                             opacity: enabled ? 1 : 0.4
                             color: rowHover.hovered ? Theme.hover : "transparent"
-                            HoverHandler { id: rowHover }
+                            HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: { dockMenu.visible = false; row.modelData.run(); } }
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 8; rightMargin: 8 }

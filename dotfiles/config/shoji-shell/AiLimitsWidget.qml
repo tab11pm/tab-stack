@@ -241,6 +241,7 @@ Item {
                     Repeater {
                         model: root.serviceStatuses
                         delegate: ToolButton {
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
                             id: serviceIcon
                             required property var modelData
                             Layout.fillWidth: true

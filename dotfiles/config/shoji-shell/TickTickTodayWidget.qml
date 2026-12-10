@@ -68,6 +68,7 @@ Item {
             Repeater {
                 model: root.today
                 delegate: ToolButton {
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     id: row
                     required property var modelData
                     Layout.fillWidth: true

@@ -19,6 +19,7 @@ ColumnLayout {
                 UiText { text: Notifications.quiet ? "Уведомления выключены · кроме исключений" : "Уведомления включены"; font.pixelSize: 10; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
             Switch {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 id: quietSwitch
                 checked: Notifications.quiet
                 Accessible.name: "Не беспокоить"
