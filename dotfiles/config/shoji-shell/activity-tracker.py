@@ -149,6 +149,10 @@ class Tracker:
             elapsed=monotonic-old_mono
             if allowed and 0<elapsed<=3 and abs(wall-old_wall-elapsed)<1:
                 self.store.record_interval(old_wall,old_wall+elapsed,app)
+        # Input after an idle stretch means the user is back; end "Я отошёл".
+        if self.manual_paused and self.state['idle'] and not state['idle']:
+            self.manual_paused=False
+            self.store.set_paused(False)
         self.state=dict(state)
         self.last=(wall,monotonic,self.allowed,self.state.get('appId'))
 
