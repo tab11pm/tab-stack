@@ -79,7 +79,7 @@ these widgets do not launch those CLIs.
 
 ## Music and battery
 
-Music uses standard MPRIS metadata from browser/web players. The widget adds
+Music uses standard MPRIS metadata from browser/web players and Telegram. The widget adds
 previous/play-pause/next and seek controls when the chosen player supports them,
 and retains a paused player so playback can resume. It prefers the captured
 process ID; ambiguous players or a MateEngine capture do not receive browser
