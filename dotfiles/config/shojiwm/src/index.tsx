@@ -107,6 +107,8 @@ const REORDERING_TILED_WINDOW_Z_INDEX = -2_000_000_000;
 // Shared by rendering and the pet's window/occlusion snapshot.
 function compositorWindowZIndex(window: WaylandWindow): number {
   if (isMateEngineWindow(window)) return FULLSCREEN_Z_INDEX - 1;
+  // Stay above the entire transient and pinned window range, even after focus changes.
+  if (isPictureInPictureWindow(window)) return FULLSCREEN_Z_INDEX + WINDOW_STACK_Z_INDEX_RANGE + 2;
   const stack = HYBRID_WINDOW_MANAGER.getWindowZIndex(window)();
   if (HYBRID_WINDOW_MANAGER.isWindowAboveFullscreen(window)) {
     return FULLSCREEN_Z_INDEX + 1 + Math.max(0, Math.min(WINDOW_STACK_Z_INDEX_RANGE, stack));
@@ -994,6 +996,7 @@ function naturalRootRect(window: WaylandWindow): ManagedWindowRect {
 
 COMPOSITOR.window.composition = (window: WaylandWindow) => {
   const useClientDecoration = usesClientDecoration(window);
+  const isPiP = isPictureInPictureWindow(window);
   const workspaceVisible = window.state[WINDOW_STATE_WORKSPACE_VISIBLE];
   const workspaceOffsetY = window.state[WINDOW_STATE_WORKSPACE_OFFSET_Y];
   const workspaceOpacity = window.state[WINDOW_STATE_WORKSPACE_OPACITY];
@@ -1002,7 +1005,7 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
     const rect = window.state[WINDOW_STATE_RECT]();
     return {
       x: read(rect.x),
-      y: read(rect.y) + workspaceOffsetY(),
+      y: read(rect.y) + (isPiP ? 0 : workspaceOffsetY()),
       width: read(rect.width),
       height: read(rect.height),
     };
@@ -1019,7 +1022,7 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
   const notificationBlocked = computed(() => isSteamNotificationWindow(window) && !notificationsAllowed(window.appId()));
   const inactive = computed(
     () => notificationBlocked() || (minimizeVisualIdle() && !windowWaveIsHiding(window))
-      || (!workspaceVisible() && !tileDragging()),
+      || (!isPiP && !workspaceVisible() && !tileDragging()),
   );
   const interactive = computed(
     () => !window.state[WINDOW_STATE_MINIMIZED]() && !inactive(),
@@ -1136,13 +1139,13 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
   }
 
   // PiP and Steam notifications draw their own chrome at the client's size.
-  if (isPictureInPictureWindow(window) || isSteamNotificationWindow(window)) {
+  if (isPiP || isSteamNotificationWindow(window)) {
     return (
       <ManagedWindow
         rect={managedRect}
         zIndex={zIndex}
         visibleOutputs={window.state[WINDOW_STATE_VISIBLE_OUTPUTS]}
-        opacity={computed(() => notificationBlocked() ? 0 : workspaceOpacity())}
+        opacity={isPiP ? 1 : computed(() => notificationBlocked() ? 0 : workspaceOpacity())}
         forceRectSize={false}
         tiled={false}
         idle={inactive}

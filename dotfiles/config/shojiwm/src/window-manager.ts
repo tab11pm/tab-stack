@@ -451,15 +451,22 @@ function isTelegramMediaViewer(window: WaylandWindow): boolean {
 }
 
 export function isPictureInPictureWindow(window: WaylandWindow): boolean {
-  // ponytail: the API has no PiP role; use exact titles until a native role is exposed.
-  const title = window.title().trim().toLowerCase().replace(/[-\u2010-\u2015]/g, " ");
+  const rawTitle = window.title().trim().toLowerCase();
+  const title = rawTitle.replace(/[-\u2010-\u2015]/g, " ");
   if (title === "picture in picture" || title === "картинка в картинке") return true;
+  const appId = window.appId() ?? "";
+  const max = window.sizeConstraints().max;
+  const bounded = !!max && max.width > 0 && max.height > 0;
+  // Chromium Document PiP inherits the opener title and caps both dimensions.
+  if (/^(chromium(?:-browser)?|google-chrome)$/i.test(appId)) {
+    return bounded && window.isResizable() && !window.isTransient() && !window.parentId()
+      && title !== "" && !title.startsWith("devtools")
+      && !/(^| - )(chromium|google chrome)$/.test(rawTitle);
+  }
   // Telegram clears the transient parent and uses its generic application title.
   // Its PiP sets finite size limits; the main window has no maximum size.
-  const max = window.sizeConstraints().max;
-  return /^org\.telegram\.desktop(?:[._]|$)/i.test(window.appId() ?? "")
-    && title === "telegramdesktop"
-    && !!max && max.width > 0 && max.height > 0;
+  return /^org\.telegram\.desktop(?:[._]|$)/i.test(appId)
+    && title === "telegramdesktop" && bounded;
 }
 
 export function isSteamNotificationWindow(window: WaylandWindow): boolean {
@@ -796,7 +803,13 @@ export class HybridWindowManager {
       canTileWindow(window),
     );
 
+    let wasPiP = isPictureInPictureWindow(window);
     const onChange = () => {
+      const isPiP = isPictureInPictureWindow(window);
+      if (wasPiP !== isPiP) {
+        wasPiP = isPiP;
+        markWindowCompositionDirty(window);
+      }
       const wasTileable = this.tileabilityByWindowId.get(window.id);
       const isTileable = canTileWindow(window);
       if (wasTileable === undefined || wasTileable === isTileable) {
