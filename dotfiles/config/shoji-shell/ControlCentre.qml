@@ -144,7 +144,7 @@ ColumnLayout {
                 implicitHeight: 30
                 enabled: Services.adapter !== null
                 text: Services.adapter && Services.adapter.enabled ? "Выключить" : "Включить"
-                onClicked: Services.adapter.enabled = !Services.adapter.enabled
+                onClicked: Services.setBluetooth(!Services.bluetoothEnabled)
             }
         }
         Repeater {

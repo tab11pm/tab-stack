@@ -190,7 +190,7 @@ ColumnLayout {
             SettingsToggle {
                 hint: "Включить Bluetooth"; selected: panel.bluetoothOn
                 enabled: Services.adapter !== null
-                onRequested: selected => Services.adapter.enabled = selected
+                onRequested: selected => Services.setBluetooth(selected)
             }
         }
         ListView {
