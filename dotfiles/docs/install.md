@@ -28,7 +28,7 @@ package availability can differ. This installer does not configure GPU drivers,
 change permissions on input devices, or replace your display manager.
 
 Install [Elephant](https://github.com/abenz1267/elephant) and its `desktopapplications`,
-`files` and `providerlist` providers separately (reference version 2.22.1; the
+`files`, `providerlist` and `clipboard` providers separately (reference version 2.22.1; the
 `elephant-bin` AUR package was used in the reference environment). Ensure its
 `elephant.service` user unit exists. Stock Walker can coexist with `walker-shoji`,
 but cannot drive the extra controls in this theme.

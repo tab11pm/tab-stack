@@ -27,13 +27,15 @@ class ActivityTests(unittest.TestCase):
         self.tracker.update(self.state, self.start + seconds, seconds)
     def total(self):
         return self.store.summary('2026-10-12', 'day', 'UTC')['totalSeconds']
-    def test_manual_pause_persists_and_input_does_not_resume(self):
+    def test_manual_pause_persists_and_input_after_idle_resumes(self):
         self.update(0); self.update(1)
         self.tracker.toggle()
-        self.update(2, idle=True); self.update(3, idle=False)
+        self.update(2); self.update(3)
         self.assertEqual(self.total(), 1)
         self.assertTrue(module.Tracker(self.store).manual_paused)
-        self.tracker.command({'op':'toggle'}, self.start+4, 4); self.update(5)
+        self.update(4, idle=True); self.update(5, idle=False); self.update(6)
+        self.assertFalse(self.tracker.manual_paused)
+        self.assertFalse(module.Tracker(self.store).manual_paused)
         self.assertEqual(self.total(), 2)
     def test_auto_pause_at_300_and_input_resumes(self):
         for second in range(300): self.update(second)
@@ -60,7 +62,7 @@ class ActivityTests(unittest.TestCase):
     def test_manual_pause_overrides_viewing(self):
         self.update(0,idle=True);self.set_viewing(1,True);self.update(2)
         self.tracker.command({'op':'toggle'},self.start+3,3)
-        self.update(4,idle=False);self.update(5,idle=True)
+        self.update(4);self.update(5)
         self.assertEqual(self.total(),2)
         self.assertFalse(self.tracker.allowed)
         self.assertTrue(self.tracker.snapshot()['viewing'])

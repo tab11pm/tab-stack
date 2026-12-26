@@ -270,7 +270,7 @@ FocusScope {
                         color: Theme.muted
                         font.pixelSize: 11
                     }
-                    HoverHandler { id: hit; enabled: !row.modelData.heading }
+                    HoverHandler { id: hit; enabled: !row.modelData.heading; cursorShape: Qt.PointingHandCursor }
                     TapHandler { enabled: root.loaded && !row.modelData.heading && row.modelData.kind !== "fixed" && !["shortcuts", "shortcut-manager", "window-switcher-next", "window-switcher-previous"].includes(row.modelData.id); onTapped: root.openEditor(row.modelData) }
                 }
                 UiText { anchors.centerIn: parent; visible: root.rows.length === 0; text: root.bindings.length ? "Ничего не найдено" : "Загрузка сочетаний…"; color: Theme.muted }

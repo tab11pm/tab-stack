@@ -52,7 +52,7 @@ if [[ -z "$aur" ]]; then
     rm -rf -- "$work"
     aur="$(command -v paru)"
 fi
-"$aur" -S --needed elephant-bin elephant-desktopapplications-bin elephant-files-bin elephant-providerlist-bin
+"$aur" -S --needed elephant-bin elephant-desktopapplications-bin elephant-files-bin elephant-providerlist-bin elephant-clipboard-bin
 
 step 'ShojiWM compositor'
 # shortcut: an installed /usr/bin/shoji_wm is kept; remove it to pick up a new pinned revision.

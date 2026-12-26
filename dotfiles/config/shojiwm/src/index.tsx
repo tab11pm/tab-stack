@@ -66,6 +66,7 @@ import { cursorFxPointerMove, refreshCursorFx, registerCursorFxIpc } from "./eff
 import { registerScreenShaderIpc, screenShaderPickerMapped, screenShaderPickerClosed, stopRetroScreen, stopScreenEffects } from "./effect/retro-screen";
 import { aquariumMistEffect } from "./effect/aquarium";
 import { petKeepsDockVisible, registerMateEngineIpc } from "./mateengine";
+import { closeOverview, overviewGestureSwipe, overviewOpacity, overviewTransform, registerOverview, syncOverview, toggleOverview } from "./overview";
 
 const home = COMPOSITOR.env.get("HOME")!;
 const configHome = COMPOSITOR.env.get("XDG_CONFIG_HOME") || `${home}/.config`;
@@ -156,6 +157,7 @@ COMPOSITOR.onEnable((event) => {
 //   workspaces.changed       -> WorkspacesView                     (broadcast)
 //   windows.activate         { windowId: string }                  (command)
 //   dock.proximity           { monitor: string, inside: bool }    (broadcast)
+//   overview.*               window overview, see overview.ts
 // ---------------------------------------------------------------------------
 const WORKSPACE_IPC = createIpcServer();
 const notificationsAllowed = registerNotificationPolicy(WORKSPACE_IPC);
@@ -198,6 +200,7 @@ function broadcastWorkspaces() {
   }
   lastWorkspacesJson = json;
   WORKSPACE_IPC.broadcast("workspaces.changed", view);
+  syncOverview();
 }
 
 function reconfigureProtocolWorkspaces() {
@@ -279,6 +282,36 @@ WORKSPACE_IPC.handle("windows.activate", (params) => {
     HYBRID_WINDOW_MANAGER.activateWindowById(windowId);
     scheduleWorkspaceBroadcast();
   }
+});
+registerOverview(WORKSPACE_IPC, {
+  windows: () => {
+    const windows = new Map(HYBRID_WINDOW_MANAGER.listWindows().map((window) => [window.id, window]));
+    return HYBRID_WINDOW_MANAGER.viewForIpc().monitors.flatMap((monitor) =>
+      monitor.workspaces.flatMap((workspace) => workspace.windows.flatMap((entry) => {
+        const window = windows.get(entry.id);
+        if (!window || window.state[WINDOW_STATE_MINIMIZED]() || isMateEngineWindow(window)
+          || isPictureInPictureWindow(window) || isSteamNotificationWindow(window)) return [];
+        const rect = window.state[WINDOW_STATE_RECT]();
+        return [{
+          id: entry.id,
+          monitor: monitor.name,
+          workspace: workspace.index,
+          title: entry.title,
+          focused: entry.focused,
+          x: read(rect.x),
+          y: read(rect.y),
+          width: read(rect.width),
+          height: read(rect.height),
+        }];
+      })));
+  },
+  area: (monitor) => COMPOSITOR.layer.usableArea(monitor),
+  workspaces: () => HYBRID_WINDOW_MANAGER.viewForIpc().monitors
+    .map((monitor) => `${monitor.name}:${monitor.active}`).join(),
+  activate: (windowId) => {
+    HYBRID_WINDOW_MANAGER.activateWindowById(windowId);
+    scheduleWorkspaceBroadcast();
+  },
 });
 
 WORKSPACE_IPC.handle("wallpaper.outputs", () => ({
@@ -431,6 +464,7 @@ const SHORTCUT_LABELS: Record<string, [string, string]> = {
   shortcuts: ["Горячие клавиши", "ЗАПУСК И СИСТЕМА"],
   "shortcut-manager": ["Настройка горячих клавиш", "ЗАПУСК И СИСТЕМА"],
   "system-settings": ["Системные настройки", "ЗАПУСК И СИСТЕМА"],
+  "clipboard-history": ["История буфера обмена", "ЗАПУСК И СИСТЕМА"],
   "lock-session": ["Заблокировать экран", "ЗАПУСК И СИСТЕМА"],
   "wallpaper-picker": ["Обои и виджеты", "ЗАПУСК И СИСТЕМА"],
   "shader-picker": ["Эффекты экрана", "ЗАПУСК И СИСТЕМА"],
@@ -440,6 +474,7 @@ const SHORTCUT_LABELS: Record<string, [string, string]> = {
   "maximize-focused-window": ["Развернуть окно", "ОКНА"],
   "restore-focused-window": ["Восстановить окно", "ОКНА"],
   "show-desktop": ["Показать рабочий стол", "ОКНА"],
+  "window-overview": ["Обзор окон", "ОКНА"],
   "toggle-focused-window-pin": ["Закрепить окно", "ОКНА"],
   "toggle-focused-window-fullscreen": ["Полный экран", "ОКНА"],
   "toggle-focused-window-fullscreen-all-outputs": ["Полный экран на всех мониторах", "ОКНА"],
@@ -487,9 +522,9 @@ function toggleRegionScreenshot() {
       "call", "screenshot", "toggle", HYBRID_WINDOW_MANAGER.getCurrentMonitorName(), geometry],
   });
 }
-defineShortcut("screenshot-region", "Super+Shift+S", toggleRegionScreenshot);
+defineShortcut("screenshot-region", "Super+MouseForward", toggleRegionScreenshot);
 
-defineShortcut("screenshot-region-mouse", "Super+MouseForward", () => {
+defineShortcut("screenshot-region-mouse", "Super+Shift+S", () => {
   COMPOSITOR.process.spawn({
     command: [`${scripts}/screenshot-region`],
   });
@@ -540,6 +575,9 @@ function toggleLauncher() {
   });
 }
 defineShortcut("launcher", "Super+Space", toggleLauncher);
+defineShortcut("clipboard-history", "Super+V", () => {
+  COMPOSITOR.process.spawn({ command: [`${scripts}/launcher`, "--provider", "clipboard"] });
+});
 defineShortcut("shortcuts", "Super+K", () => {
   COMPOSITOR.process.spawn({ command: [
     "quickshell", "ipc", "--path", `${configHome}/shoji-shell`,
@@ -684,6 +722,8 @@ defineShortcut("profile", "Super+Shift+T", () => {
   profileEnabled = !profileEnabled;
   COMPOSITOR.debug.enableProfile(profileEnabled);
 });
+
+defineShortcut("window-overview", "Super+A", toggleOverview);
 
 const shortcutConfigPath = `${configHome}/shojiwm/shortcuts.json`;
 let shortcutDocument: unknown = null;
@@ -919,6 +959,7 @@ COMPOSITOR.event.onPointerMoveAsync((event) => {
 });
 
 COMPOSITOR.event.onGestureSwipe((event) => {
+  overviewGestureSwipe(event);
   HYBRID_WINDOW_MANAGER.onGestureSwipe(event);
   scheduleWorkspaceBroadcast();
 });
@@ -926,6 +967,7 @@ COMPOSITOR.event.onGestureSwipe((event) => {
 COMPOSITOR.event.onOutputChange((event) => {
   stopRetroScreen();
   refreshCursorFx();
+  closeOverview();
   HYBRID_WINDOW_MANAGER.onOutputChange(event);
   scheduleWorkspaceBroadcast();
 });
@@ -1013,6 +1055,8 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
   const forceRectSize = computed(
     () => window.isResizable() && !window.isTransient() && !isPictureInPictureWindow(window),
   );
+  const overview = overviewTransform(window.id, managedRect);
+  const overviewShown = overviewOpacity(window.id);
 
   // force no corner rounding CSD
   const tiled = computed(() => !isPictureInPictureWindow(window));
@@ -1027,6 +1071,9 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
   const interactive = computed(
     () => !window.state[WINDOW_STATE_MINIMIZED]() && !inactive(),
   );
+  // The overview also shows the windows of the hidden workspaces.
+  const idle = computed(() => inactive() && overviewShown() === 0);
+  const opacity = computed(() => inactive() && overviewShown() > 0 ? overviewShown() : workspaceOpacity());
 
   // MateEngine: bare client in its own movable rect (no chrome), above other
   // windows and below fullscreen clients. Clicks pass through via the client
@@ -1167,10 +1214,11 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
         rect={managedRect}
         zIndex={zIndex}
         visibleOutputs={window.state[WINDOW_STATE_VISIBLE_OUTPUTS]}
-        opacity={workspaceOpacity}
+        opacity={opacity}
+        transform={overview}
         forceRectSize={forceRectSize}
         tiled={tiled}
-        idle={inactive}
+        idle={idle}
         interactive={interactive}
         // Permit low-latency tearing for fullscreen windows. The compositor only actually tears
         // once the window is on the direct-scanout fast path and is committing faster than the
@@ -1190,10 +1238,11 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
         rect={managedRect}
         zIndex={zIndex}
         visibleOutputs={window.state[WINDOW_STATE_VISIBLE_OUTPUTS]}
-        opacity={workspaceOpacity}
+        opacity={opacity}
+        transform={overview}
         forceRectSize={forceRectSize}
         tiled={tiled}
-        idle={inactive}
+        idle={idle}
         interactive={interactive}
       >
         <WindowBorder
@@ -1224,10 +1273,11 @@ COMPOSITOR.window.composition = (window: WaylandWindow) => {
       rect={managedRect}
       zIndex={zIndex}
       visibleOutputs={window.state[WINDOW_STATE_VISIBLE_OUTPUTS]}
-      opacity={workspaceOpacity}
+      opacity={opacity}
+      transform={overview}
       forceRectSize={forceRectSize}
       tiled={tiled}
-      idle={inactive}
+      idle={idle}
       interactive={interactive}
     >
       <WindowBorder

@@ -60,6 +60,7 @@ Item {
             Repeater {
                 model: root.repos
                 delegate: ToolButton {
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     id: repoRow
                     required property var modelData
                     Layout.fillWidth: true

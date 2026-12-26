@@ -14,11 +14,18 @@ const modeValue = signal(0);
 const smooth = signal<[number, number]>([0, 0]);
 const raw = signal<[number, number]>([0, 0]);
 const hotValue = signal(0);
+// Hover states from the cursor shape the client asks for (pointer, grab, *-resize, text...).
+const HOVER_STATES = ["click", "grab", "press", "resize", "split", "text", "off"] as const;
+type HoverState = typeof HOVER_STATES[number];
+const hoverValues = Object.fromEntries(HOVER_STATES.map(name => [name, signal(0)])) as Record<HoverState, typeof hotValue>;
+const axisValue = signal<[number, number]>([1, 0]);
 const vec2 = (value: typeof smooth): ShaderUniformVec2 => [value(p => p[0]), value(p => p[1])];
 const SMOOTH = vec2(smooth);
 const RAW = vec2(raw);
 let mode: Mode = "none";
 let hotTarget = 0;
+let hoverTarget = new Set<HoverState>();
+let axisTarget: [number, number] = [1, 0];
 let last = Date.now();
 // A transparent theme hides the system pointer while the shader draws it.
 const HIDDEN_THEME = "shoji-hidden-cursor";
@@ -41,7 +48,37 @@ effect(() => {
   const [rx, ry] = raw.peek();
   smooth.value = [sx + (rx - sx) * k, sy + (ry - sy) * k];
   hotValue.value = hotValue.peek() + (hotTarget - hotValue.peek()) * k;
+  for (const name of HOVER_STATES) {
+    const value = hoverValues[name];
+    value.value = value.peek() + ((hoverTarget.has(name) ? 1 : 0) - value.peek()) * k;
+  }
+  const [ax, ay] = axisValue.peek();
+  const nx = ax + (axisTarget[0] - ax) * k, ny = ay + (axisTarget[1] - ay) * k;
+  const length = Math.hypot(nx, ny) || 1;
+  axisValue.value = [nx / length, ny / length];
 });
+
+const DIAGONAL = Math.SQRT1_2;
+const RESIZE_AXES: Record<string, [number, number]> = {
+  e: [1, 0], w: [1, 0], ew: [1, 0], col: [1, 0],
+  n: [0, 1], s: [0, 1], ns: [0, 1], row: [0, 1],
+  nw: [DIAGONAL, DIAGONAL], se: [DIAGONAL, DIAGONAL], nwse: [DIAGONAL, DIAGONAL],
+  ne: [DIAGONAL, -DIAGONAL], sw: [DIAGONAL, -DIAGONAL], nesw: [DIAGONAL, -DIAGONAL],
+};
+
+export function cursorHoverStates(cursor: string | null | undefined): { states: HoverState[]; axis?: [number, number] } {
+  switch (cursor) {
+    case "pointer": return { states: ["click"] };
+    case "grab": case "move": case "all-scroll": return { states: ["grab"] };
+    case "grabbing": return { states: ["grab", "press"] };
+    case "text": case "vertical-text": return { states: ["text"] };
+    case "not-allowed": case "no-drop": return { states: ["off"] };
+  }
+  const edge = /^([a-z]+)-resize$/.exec(cursor ?? "")?.[1];
+  const axis = edge ? RESIZE_AXES[edge] : undefined;
+  if (!axis) return { states: [] };
+  return { states: [edge === "col" || edge === "row" ? "split" : "resize"], axis };
+}
 
 // The top slot holds one overlay per output, so retro-screen.ts draws this stage in its overlay.
 let host = { sync: () => {}, rebuild: () => {}, drawn: (_output?: string) => false };
@@ -53,6 +90,9 @@ export function cursorFxStage(name: string) {
   if (!output?.resolution || output.scale <= 0) throw new Error("Cursor effect output disappeared");
   return shaderStage(SHADER, { uniforms: {
     cursor_mode: modeValue, cursor_pos: SMOOTH, cursor_raw: RAW, cursor_hot: hotValue,
+    cursor_click: hoverValues.click, cursor_grab: hoverValues.grab, cursor_press: hoverValues.press,
+    cursor_resize: hoverValues.resize, cursor_split: hoverValues.split, cursor_text: hoverValues.text,
+    cursor_off: hoverValues.off, cursor_axis: vec2(axisValue),
     cursor_origin: [output.position.x, output.position.y],
     cursor_extent: [output.resolution.width / output.scale, output.resolution.height / output.scale],
   } });
@@ -62,6 +102,10 @@ export function cursorFxPointerMove(event: PointerMoveEvent): void {
   if (mode === "none") return;
   raw.value = [event.position.x, event.position.y];
   hotTarget = event.target.kind === "none" ? 0 : 1;
+  // shortcut: the shape arrives with the next motion after the client sets it; a still pointer keeps the old state.
+  const hover = cursorHoverStates(event.cursor);
+  hoverTarget = new Set(hover.states);
+  if (hover.axis) axisTarget = hover.axis;
   pointerOutput = event.outputName;
   // The compositor closes overlays while the session is locked: rebuild them once it is back.
   if (!host.drawn(pointerOutput) && Date.now() - lastRetry > 1000) {

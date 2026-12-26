@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Keep screenshot PNGs available to both Wayland and X11 clipboard readers."""
+
+import os
+from pathlib import Path
+import select
+import subprocess
+import sys
+
+
+def serve_x11(path):
+    from PySide6.QtCore import QMimeData
+    from PySide6.QtGui import QGuiApplication
+
+    app = QGuiApplication(sys.argv[:1])
+    clipboard = app.clipboard()
+    data = QMimeData()
+    data.setData("image/png", path.read_bytes())
+    clipboard.setMimeData(data)
+    app.processEvents()
+    print("ready", flush=True)
+    sys.stdout.close()
+    clipboard.dataChanged.connect(
+        lambda: app.quit() if not clipboard.ownsClipboard() else None
+    )
+    app.exec()
+
+
+def copy_image(path):
+    owner = None
+    try:
+        if os.environ.get("DISPLAY"):
+            owner = subprocess.Popen(
+                [sys.executable, str(Path(__file__).resolve()), "--x11", str(path)],
+                env={**os.environ, "QT_QPA_PLATFORM": "xcb"},
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, start_new_session=True,
+            )
+            if not select.select([owner.stdout], [], [], 5)[0] or owner.stdout.readline() != b"ready\n":
+                raise RuntimeError("X11 screenshot clipboard did not become ready")
+            owner.stdout.close()
+        # Satellite can keep stale X11 data while a native Wayland terminal has focus.
+        # Set X11 first: its selection change can clear the Wayland clipboard.
+        with path.open("rb") as image:
+            subprocess.run(
+                ["wl-copy", "--type", "image/png"], stdin=image,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                # Keep the clipboard owner alive after launcher process-group cleanup.
+                check=True, timeout=5, start_new_session=True,
+            )
+    except Exception:
+        if owner is not None and owner.poll() is None:
+            owner.terminate()
+            owner.wait(timeout=5)
+        raise
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) == 3 and sys.argv[1] == "--x11":
+            serve_x11(Path(sys.argv[2]))
+        elif len(sys.argv) == 2:
+            copy_image(Path(sys.argv[1]))
+        else:
+            raise ValueError("Usage: screenshot-copy PNG")
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        sys.exit(str(error))

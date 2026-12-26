@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 
 Button {
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
     id: control
     property string hint: text
     property bool translucent: false

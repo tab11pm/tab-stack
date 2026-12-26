@@ -8,6 +8,7 @@ var catalog = [
     { id: "ticktick", label: "TickTick · цели", width: 760, height: 300 },
     { id: "ticktick-add", label: "TickTick · задача", width: 286, height: 130 },
     { id: "ticktick-today", label: "TickTick · сегодня", width: 340, height: 260 },
+    { id: "ticktick-overdue", label: "TickTick · просрочено", width: 340, height: 260 },
     { id: "phone-camera", label: "Камера телефона", width: 286, height: 190 },
     { id: "profile", label: "Профиль", width: 340, height: 300 },
     { id: "hermes", label: "Hermes", width: 480, height: 64 },

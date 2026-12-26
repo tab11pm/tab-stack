@@ -14,8 +14,19 @@ const tasks = [
     { id: '4', projectId: 'a', title: 'tomorrow', isAllDay: true, dueDate: iso(new Date(2026, 11, 2)) },
     { id: '5', projectId: 'other', title: 'excluded project', dueDate: iso(new Date(2026, 11, 1)) },
 ];
-const list = context.today(tasks, projects, now);
+const list = context.dueTasks(tasks, projects, now, false);
 assert.deepEqual(list.map(task => task.title), ['today all-day', 'today 18:05']);
 assert.deepEqual(list.map(task => task.when), ['', '18:05']);
 assert.equal(list[0].color, '#f00');
 assert.equal(list[0].project, 'Личный');
+
+const overdue = context.dueTasks([
+    ...tasks,
+    { projectId: 'a', title: 'earlier today', dueDate: iso(new Date(2026, 11, 1, 9, 5)) },
+    { projectId: 'a', title: 'old task', isAllDay: true, dueDate: iso(new Date(2025, 11, 31)) },
+    { projectId: 'a', title: 'due now', dueDate: iso(new Date(now)) },
+    { projectId: 'a', title: 'undated' },
+    { projectId: 'other', title: 'excluded overdue task', dueDate: iso(new Date(2026, 10, 28)) },
+], projects, now, true);
+assert.deepEqual(overdue.map(task => task.title), ['old task', 'overdue', 'earlier today']);
+assert.deepEqual(overdue.map(task => task.when), ['31 дек. 2025', '28 нояб.', '1 дек. · 9:05']);

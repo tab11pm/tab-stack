@@ -12,12 +12,15 @@ Bindings live in `shojiwm/src/index.tsx`; behavior lives in `src/window-manager.
 | --- | --- |
 | `Super+Return` | Ghostty |
 | `Super+Space` | Walker |
+| `Super+V` | Clipboard history: `Enter` copies, `Ctrl+P` pins, `Ctrl+D` deletes, `Ctrl+Shift+D` clears all but pinned |
+| `Super+A` | Toggle window overview (same as four fingers up) |
 | `Super+K` | Searchable keyboard shortcuts list |
 | `Super+Shift+K` | Keyboard shortcut manager |
 | `Super+L` | Lock the session with the custom Quickshell locker |
 | `Super+E` | Dolphin |
 | `Super+W` | Wallpaper and widget preset picker |
-| `Super+Shift+S` | Screenshot editor on the current monitor |
+| `Super+Shift+S` | Flameshot region screenshot on the current monitor |
+| `Super+MouseForward` | Screenshot picker: region, window, OCR |
 | `Super+Q` | Close focused window |
 | `Super+S` | Toggle tiling for the current workspace |
 | `Super+F` | Fullscreen with client chrome |
@@ -41,6 +44,17 @@ apply them. `Super+K`, `Super+Shift+K`, compositor reload and session exit remai
 manager and recovery controls stay reachable. Alt+Tab and Alt+Shift+Tab also stay
 fixed because the switcher commits on Alt release. The installer preserves this local
 file and never publishes personal commands.
+
+Touchpad: three fingers switch workspaces (vertical) and scroll a tiled workspace
+(horizontal). Where there is nothing to scroll (a floating workspace, or every tile
+already fits) a three-finger swipe left or right switches to the next or previous
+window instead. Four fingers up open the window overview: the windows of every
+workspace of each monitor shrink into rows, workspace by workspace, tiles beyond
+the screen edge included.
+Click a window to switch to it; click elsewhere, press Escape or swipe four fingers
+down to close. The windows follow the fingers, and the travel and flick thresholds
+are the constants at the top of `shojiwm/src/overview.ts`. Check the logic with
+`node dotfiles/scripts/check-overview.mjs`.
 
 Keyboard layouts are `us,ru`, toggled with Alt+Shift. Change the input configuration
 for your languages and pointer/trackpad preferences. The public setup does not
@@ -110,7 +124,10 @@ cursor uses `XCURSOR_THEME` or Adwaita; personal cursor assets are not bundled.
 While a cursor effect (liquid or ring) is on, ShojiWM switches to the transparent
 `shoji-hidden-cursor` theme and the shader draws the pointer under panels; over
 Top/Overlay layers (panel, dock, menus) the normal pointer returns. The effect stays
-out of the single top overlay slot used by night colour and screen shaders. Apps that
+out of the single top overlay slot used by night colour and screen shaders. The shader
+also reads the cursor shape a client asks for (pointer, grab, resize, splitter, text,
+not-allowed) and morphs into a matching form; this needs a compositor that reports
+`cursor` in pointer move events, older builds just keep the plain drop or ring. Apps that
 draw their own cursor surface still show it over their windows.
 
 The `Shoji` icon theme inherits Papirus Dark. Add custom flat SVG app icons under
@@ -138,6 +155,9 @@ Ghostty through interactive Bash. Commands are trusted local code; do not paste
 credentials into them. Favorites are rows with explicit application/script tags,
 slightly stronger tints than ordinary results, and no hover tooltips.
 
+Clipboard history keeps the last 100 texts and images unencrypted in `~/.cache/elephant`.
+Copies marked with `x-kde-passwordManagerHint` are skipped; other secrets are stored.
+
 Safe defaults include Terminal and Files. Commented examples cover Telegram,
 Brave and `codex-resume-ghostty`; install the corresponding applications first.
 The author's Bluetooth recovery alias is not shipped because its exact device
@@ -145,7 +165,13 @@ and privileged recovery actions are machine-specific.
 
 Ghostty's config retains the Mocha styling and physical-key EN/RU shortcuts. It
 expects Bash; change `command` and `shell-integration` together for another shell.
-The screenshot helper needs Flameshot, grim, Qt's `qtdiag6` and the portal setup.
+The screenshot helpers use slurp, grim and wl-clipboard. With X11 available,
+`python-pyside6` also keeps the PNG in the X11 clipboard for terminal clients
+such as Codex and Claude Code; the Wayland clipboard remains available to native apps.
+Local Bash shells launched by a persistent headless server such as Herdr may
+miss the graphical environment. Source `~/.config/shojiwm/scripts/desktop-environment`
+from `.bashrc` to fill missing display variables from the systemd user manager.
+Already-running CLI agents must be resumed from a shell with the corrected environment.
 Brightness uses `brightnessctl` for internal displays and DDC/CI with `ddcutil`
 for external displays; grant access through your distribution's
 normal device rules if needed. It does not silently change permissions.

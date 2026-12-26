@@ -11,6 +11,7 @@ RowLayout {
     Layout.fillWidth: true
     UiText { text: row.label; color: Theme.muted; font.pixelSize: 11; Layout.fillWidth: true }
     ComboBox {
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
         id: control
         model: row.options; textRole: "label"; valueRole: "value"
         currentIndex: row.options.findIndex(o => Math.abs(o.value - row.value) < 0.01)

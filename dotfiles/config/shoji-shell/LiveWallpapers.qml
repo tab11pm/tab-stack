@@ -64,7 +64,7 @@ Singleton {
         if (restoring) { Wallpapers.error = "Восстанавливаю видеообои. Дождись завершения запуска."; return false; }
         if (!nativeWave) { Wallpapers.error = "Примени новый конфиг ShojiWM: Super+Shift+R"; return false; }
         if (!backend.running) { Wallpapers.error = "Служба обоев не запущена. Перезагрузи оболочку."; return false; }
-        if (Object.values(WidgetLayouts.transitions).some(t => t.transitioning || t.preparing)) {
+        if (Object.values(WidgetLayouts.transitions).some(t => WidgetLayouts.liveTransition(t) && (t.transitioning || t.preparing))) {
             Wallpapers.error = "Дождись завершения текущего перехода";
             return false;
         }
@@ -144,7 +144,8 @@ Singleton {
             Wallpapers.saveDocument(previousDocument);
             return;
         }
-        for (const transition of Object.values(WidgetLayouts.transitions)) transition.syncCovered();
+        for (const transition of Object.values(WidgetLayouts.transitions))
+            if (WidgetLayouts.liveTransition(transition)) transition.syncCovered();
         imagesReady.start();
     }
     function saveFailed() {
@@ -198,7 +199,7 @@ Singleton {
     Timer {
         id: imagesReady; interval: 16; repeat: true
         onTriggered: {
-            const transitions = Object.values(WidgetLayouts.transitions);
+            const transitions = Object.values(WidgetLayouts.transitions).filter(WidgetLayouts.liveTransition);
             if (!transitions.every(t => t.front.status === Image.Ready
                     && t.front.source.toString() === Wallpapers.current(t.outputName)
                     && JSON.stringify(t.front.framing) === JSON.stringify(Wallpapers.frameFor(t.outputName)))) return;

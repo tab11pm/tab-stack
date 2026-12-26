@@ -7,12 +7,17 @@ Scope {
     id: root
     required property var output
     required property var shell
-    Component.onCompleted: WidgetLayouts.setTransition(output.name, wallpaperTransition)
+    // Kept as a plain value: after a resume the screen object is gone before this scope is destroyed.
+    property string outputName
+    Component.onCompleted: {
+        outputName = output.name;
+        WidgetLayouts.setTransition(outputName, wallpaperTransition);
+    }
     Component.onDestruction: {
-        WidgetLayouts.setTransition(output.name, null);
-        if (Wallpapers.targetOutput === output.name) Wallpapers.cancel();
-        if (ScreenShaders.targetOutput === output.name) ScreenShaders.cancel();
-        if (root.shell.shortcutsOutput === output.name) root.shell.shortcutsOutput = "";
+        WidgetLayouts.dropTransition(outputName, wallpaperTransition);
+        if (Wallpapers.targetOutput === outputName) Wallpapers.cancel();
+        if (ScreenShaders.targetOutput === outputName) ScreenShaders.cancel();
+        if (root.shell.shortcutsOutput === outputName) root.shell.shortcutsOutput = "";
     }
 
     PanelWindow {
@@ -62,6 +67,7 @@ Scope {
             Region { item: ticktickLoader.active && ticktickLoader.enabled ? ticktickLoader : null }
             Region { item: ticktickAddLoader.active && ticktickAddLoader.enabled ? ticktickAddLoader : null }
             Region { item: ticktickTodayLoader.active && ticktickTodayLoader.enabled ? ticktickTodayLoader : null }
+            Region { item: ticktickOverdueLoader.active && ticktickOverdueLoader.enabled ? ticktickOverdueLoader : null }
             Region { item: phoneCameraLoader.active && phoneCameraLoader.enabled ? phoneCameraLoader : null }
             Region { item: deepseekLoader.active && deepseekLoader.enabled ? deepseekLoader : null }
             Region { item: kolonkaLoader.active && kolonkaLoader.enabled ? kolonkaLoader : null }
@@ -158,6 +164,11 @@ Scope {
             id: ticktickTodayLoader
             widgetId: "ticktick-today"; output: root.output; transition: wallpaperTransition
             sourceComponent: TickTickTodayWidget {}
+        }
+        WidgetWaveLoader {
+            id: ticktickOverdueLoader
+            widgetId: "ticktick-overdue"; output: root.output; transition: wallpaperTransition
+            sourceComponent: TickTickTodayWidget { overdue: true }
         }
         WidgetWaveLoader {
             id: phoneCameraLoader

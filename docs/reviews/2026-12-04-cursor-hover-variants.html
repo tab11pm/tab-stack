@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Наведение курсора</title>
+<style>
+  :root {
+    --bg: #11111b; --surface: #1e1e2e; --raised: #313244; --hover: #45475a;
+    --ink: #cdd6f4; --muted: #a6adc8; --line: rgba(205,214,244,.10);
+    --accent: #cba6f7; --mint: #7dffc4; --pink: #ff99d6; --danger: #f38ba8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Noto Sans", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 28px; margin: 0 0 6px; font-weight: 600; }
+  h2 { font-size: 19px; margin: 40px 0 10px; font-weight: 600; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  p b, li b { color: var(--ink); font-weight: 600; }
+  .lead { max-width: 760px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 22px 0 14px; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 9px; color: var(--muted); font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); }
+  .variant-info { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; }
+  .variant-info h3 { margin: 0 0 4px; font-size: 16px; }
+  .variant-info ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); columns: 2; column-gap: 28px; }
+  .variant-info li { break-inside: avoid; margin-bottom: 4px; }
+
+  /* --- stage --- */
+  .stage { position: relative; height: 560px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(circle at 20% 25%, #3b2d5c 0, transparent 45%), radial-gradient(circle at 85% 80%, #1f4a48 0, transparent 50%), #161622;
+    user-select: none; touch-action: none; }
+  .stage, .stage * { cursor: none !important; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .stage-hint { pointer-events: none; position: absolute; left: 16px; bottom: 12px; font-size: 12px; color: rgba(205,214,244,.45); }
+  .state-badge { pointer-events: none; position: absolute; right: 14px; top: 12px; font-size: 12px; padding: 4px 10px; border-radius: 99px; background: rgba(17,17,27,.7); color: var(--muted); z-index: 40; }
+
+  .widget { position: absolute; width: 170px; padding: 14px; border-radius: 14px; background: rgba(30,30,46,.92); border: 1px solid var(--line); }
+  .widget .t { font-size: 13px; font-weight: 500; }
+  .widget .s { font-size: 11px; color: var(--muted); }
+
+  .win { position: absolute; left: 250px; top: 40px; width: 560px; height: 430px; background: var(--surface); border-radius: 12px;
+    border: 1px solid rgba(203,166,247,.35); display: flex; flex-direction: column; min-width: 380px; min-height: 330px; }
+  .titlebar { height: 38px; display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); flex: none; }
+  .body { padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; overflow: hidden; }
+  .card { background: rgba(205,214,244,.035); border-radius: 10px; padding: 12px; }
+  .card .cap { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { padding: 8px 14px; border-radius: 10px; background: var(--raised); font-size: 13px; }
+  .btn.primary { background: var(--accent); color: var(--bg); }
+  .btn.off { opacity: .45; }
+  .toggle { width: 42px; height: 24px; border-radius: 12px; background: var(--accent); position: relative; }
+  .toggle::after { content: ""; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 9px; background: var(--bg); }
+  .toggle.no { background: var(--hover); }
+  .toggle.no::after { right: auto; left: 3px; background: var(--muted); }
+  .dock { display: flex; gap: 6px; }
+  .dock span { width: 36px; height: 36px; border-radius: 10px; background: var(--raised); display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+  .slider { position: relative; height: 22px; }
+  .slider .track { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: rgba(205,214,244,.09); }
+  .slider .fill { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--accent); }
+  .slider .knob { position: absolute; top: 1px; width: 20px; height: 20px; border-radius: 8px; background: var(--accent); margin-left: -10px; }
+  .text { user-select: text; font-size: 13px; color: var(--ink); line-height: 1.5; }
+  .text::selection { background: var(--accent); color: var(--bg); }
+  .field { margin-top: 10px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(205,214,244,.03); padding: 0 10px; display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+  .h { position: absolute; z-index: 5; }
+  .h.r { right: -5px; top: 10px; bottom: 10px; width: 10px; }
+  .h.b { bottom: -5px; left: 10px; right: 10px; height: 10px; }
+  .h.br { right: -7px; bottom: -7px; width: 16px; height: 16px; }
+  .h.bl { left: -7px; bottom: -7px; width: 16px; height: 16px; }
+  .split { grid-column: 1 / -1; display: flex; height: 64px; border-radius: 10px; overflow: hidden; }
+  .split .pane { background: rgba(205,214,244,.035); display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+  .split .bar { width: 10px; flex: none; display: grid; place-items: center; }
+  .split .bar::after { content: ""; width: 2px; height: 26px; border-radius: 1px; background: var(--hover); }
+
+  /* --- explainer --- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .panel h3 { margin: 0 0 6px; font-size: 15px; }
+  .check li { margin-bottom: 8px; color: var(--muted); }
+  svg text { font-family: "Noto Sans", system-ui, sans-serif; }
+  @media (max-width: 760px) {
+    .grid2, .body { grid-template-columns: 1fr; }
+    .variant-info ul { columns: 1; }
+    .stage { height: 620px; }
+    .win { left: 12px; top: 150px; width: calc(100% - 24px); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Как курсор подсказывает, что с элементом можно сделать</h1>
+  <p class="lead">Сейчас и капля, и кольцо везде выглядят одинаково: над кнопкой, над краем окна и над текстом. Ниже шесть вариантов, по три на каждый эффект. Курсор на площадке рисуется <b>тем же шейдером</b>, что и в системе (цвета, размеры и задержка взяты из <code>cursor-fx.frag</code>), так что это близко к тому, что ты увидишь на рабочем столе.</p>
+  <p class="lead">Метафора: курсор — это <b>рука</b>. Над кнопкой она тянется нажать, над карточкой раскрывается, чтобы взять, над краем окна показывает, куда тянуть, над текстом превращается в карандаш.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Эффект">
+      <button data-mode="0" aria-pressed="true">Капля</button>
+      <button data-mode="1" aria-pressed="false">Кольцо</button>
+    </div>
+    <div class="seg" role="group" aria-label="Вариант">
+      <button data-variant="0" aria-pressed="true">A</button>
+      <button data-variant="1" aria-pressed="false">B</button>
+      <button data-variant="2" aria-pressed="false">C</button>
+    </div>
+  </div>
+  <div class="variant-info" id="info"></div>
+
+  <div class="stage" id="stage">
+    <div class="widget" data-cur="drag" data-move style="left:28px;top:40px">
+      <div class="t">Погода</div><div class="s">Виджет: тащи за любое место</div>
+    </div>
+    <div class="widget" data-cur="drag" data-move style="left:28px;top:150px">
+      <div class="t">Лимиты ИИ</div><div class="s">Тоже перетаскивается</div>
+    </div>
+    <div class="widget" style="left:28px;top:260px">
+      <div class="t">Пустое место</div><div class="s">Здесь курсор обычный</div>
+    </div>
+
+    <div class="win" id="win">
+      <div class="titlebar" data-cur="drag" data-move-target="win">Окно · заголовок можно тащить</div>
+      <div class="body">
+        <div class="card">
+          <div class="cap">Кнопки</div>
+          <div class="row">
+            <div class="btn primary" data-cur="click">Применить</div>
+            <div class="btn" data-cur="click">Отмена</div>
+            <div class="btn off" data-cur="disabled">Недоступно</div>
+          </div>
+          <div class="cap" style="margin-top:12px">Переключатели и док</div>
+          <div class="row" style="align-items:center">
+            <div class="toggle" data-cur="click" data-toggle></div>
+            <div class="toggle no" data-cur="click" data-toggle></div>
+            <div class="dock"><span data-cur="click">ff</span><span data-cur="click">tg</span><span data-cur="click">gh</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="cap">Текст: выдели мышкой</div>
+          <div class="text" data-cur="text">Капля и кольцо умеют подсказывать: тянуть, жать или выделять. Попробуй выделить эту фразу.</div>
+          <div class="field" data-cur="text">Поле ввода…</div>
+          <div class="cap" style="margin-top:12px">Ползунок громкости</div>
+          <div class="slider" data-cur="drag" data-slider><div class="track"></div><div class="fill" style="width:60%"></div><div class="knob" style="left:60%"></div></div>
+        </div>
+        <div class="split" id="split">
+          <div class="pane" style="flex:1">Левая панель</div>
+          <div class="bar" data-cur="resize-h" data-split></div>
+          <div class="pane" style="flex:1">Правая панель · разделитель тянется</div>
+        </div>
+      </div>
+      <div class="h r" data-cur="resize-h" data-resize="r"></div>
+      <div class="h b" data-cur="resize-v" data-resize="b"></div>
+      <div class="h br" data-cur="resize-d" data-resize="br"></div>
+      <div class="h bl" data-cur="resize-d2" data-resize="bl"></div>
+    </div>
+    <div class="state-badge" id="badge">обычный</div>
+    <div class="stage-hint">Края и углы окна тянутся · заголовок и виджеты перетаскиваются</div>
+    <canvas id="fx"></canvas>
+  </div>
+
+  <h2>Как это попадёт в систему</h2>
+  <p class="lead">Шейдеру нужно знать одно: <b>над чем сейчас курсор</b>. Наши QML-элементы уже говорят это композитору: в прошлом шаге я расставил им <code>cursorShape</code> (рука, текст, стрелки). Чужие приложения (браузер, терминал) делают то же самое сами. Композитор получает эту форму, но пока не передаёт её в конфиг. Нужен маленький патч форка, и тогда форма станет «подсказкой» для шейдера. Системная картинка при этом остаётся невидимой.</p>
+  <svg viewBox="0 0 1000 230" width="100%" role="img" aria-label="Схема: приложение сообщает форму курсора, композитор передаёт её в шейдер">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a6adc8"/></marker></defs>
+    <g font-size="14">
+      <rect x="10" y="30" width="200" height="74" rx="12" fill="#1e1e2e" stroke="#cba6f7"/>
+      <text x="110" y="60" text-anchor="middle" fill="#cdd6f4">Наш шелл (QML)</text>
+      <text x="110" y="82" text-anchor="middle" fill="#a6adc8" font-size="12">cursorShape: рука</text>
+      <rect x="10" y="128" width="200" height="74" rx="12" fill="#1e1e2e" stroke="#585b70"/>
+      <text x="110" y="158" text-anchor="middle" fill="#cdd6f4">Браузер, терминал…</text>
+      <text x="110" y="180" text-anchor="middle" fill="#a6adc8" font-size="12">сами задают форму</text>
+      <rect x="300" y="70" width="230" height="90" rx="12" fill="#1e1e2e" stroke="#585b70"/>
+      <text x="415" y="104" text-anchor="middle" fill="#cdd6f4">Композитор ShojiWM</text>
+      <text x="415" y="126" text-anchor="middle" fill="#a6adc8" font-size="12">знает форму курсора</text>
+      <text x="415" y="145" text-anchor="middle" fill="#f38ba8" font-size="12">патч: отдать её в конфиг</text>
+      <rect x="620" y="70" width="170" height="90" rx="12" fill="#1e1e2e" stroke="#585b70"/>
+      <text x="705" y="104" text-anchor="middle" fill="#cdd6f4">cursor-fx.ts</text>
+      <text x="705" y="126" text-anchor="middle" fill="#a6adc8" font-size="12">плавно меняет</text>
+      <text x="705" y="145" text-anchor="middle" fill="#a6adc8" font-size="12">веса состояний</text>
+      <rect x="860" y="70" width="130" height="90" rx="12" fill="#1e1e2e" stroke="#7dffc4"/>
+      <text x="925" y="108" text-anchor="middle" fill="#cdd6f4">Шейдер</text>
+      <text x="925" y="130" text-anchor="middle" fill="#a6adc8" font-size="12">рисует форму</text>
+      <path d="M210 67 C255 67 255 100 298 105" fill="none" stroke="#a6adc8" stroke-width="1.6" marker-end="url(#ar)"/>
+      <path d="M210 165 C255 165 255 130 298 125" fill="none" stroke="#a6adc8" stroke-width="1.6" marker-end="url(#ar)"/>
+      <path d="M530 115 H616" stroke="#a6adc8" stroke-width="1.6" marker-end="url(#ar)"/>
+      <path d="M790 115 H856" stroke="#a6adc8" stroke-width="1.6" marker-end="url(#ar)"/>
+      <text x="573" y="105" text-anchor="middle" fill="#a6adc8" font-size="11">форма</text>
+      <text x="823" y="105" text-anchor="middle" fill="#a6adc8" font-size="11">uniform</text>
+    </g>
+  </svg>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel">
+      <h3>Какие состояния есть</h3>
+      <p><b>Клик:</b> кнопки, переключатели, иконки дока.<br><b>Перетаскивание:</b> наведение (можно взять) и захват (держишь).<br><b>Ресайз:</b> четыре направления: ↔ ↕ ⤡ ⤢.<br><b>Текст:</b> выделение и поля ввода.<br><b>Недоступно:</b> выключенная кнопка.</p>
+    </div>
+    <div class="panel">
+      <h3>Что выбрать</h3>
+      <p>A — самый выразительный, но «магнит» к кнопке работает только в нашем шелле: размер чужой кнопки композитор не знает. Там курсор просто станет «рукой» без обводки.<br>B — капля и кольцо не меняют силуэт, внутри появляется значок. Самый понятный.<br>C — меняются только форма и цвет, без значков. Самый спокойный.</p>
+    </div>
+  </div>
+
+  <h2>Проверь это</h2>
+  <div class="panel">
+    <ul class="check">
+      <li><b>Набор состояний</b> выбрал сам: клик, перетаскивание (наведение и захват), ресайз в четырёх направлениях, текст, недоступно. «Ожидание» и «запрещено бросать» пока не рисовал.</li>
+      <li><b>Источник подсказки:</b> предлагаю брать форму курсора, которую уже знает композитор (патч форка), а не слать из шелла отдельные сообщения по сокету. Так подсказки заработают и в чужих приложениях.</li>
+      <li><b>Курсоры шелла из прошлого шага</b> (<code>cursorShape</code> в 14 QML-файлах) оставил: они и будут подсказкой. Без эффекта они показывают обычные системные курсоры.</li>
+      <li><b>Прозрачную тему откатил:</b> системные курсоры поверх капли больше не показываются.</li>
+      <li><b>«Магнит» (вариант A)</b> обводит только элементы нашего шелла. Для этого шелл должен передавать ещё и прямоугольник кнопки, это отдельная доработка.</li>
+      <li><b>Текст:</b> в вариантах A и C капля и кольцо превращаются в I-курсор ровно под указателем, без запаздывания, иначе выделять неточно.</li>
+      <li><b>Цвета:</b> взял из шейдера (розово-фиолетовая капля, белое/мятное кольцо). Недоступное — серое. Мятный цвет при клике есть только в варианте C капли.</li>
+    </ul>
+  </div>
+</main>
+
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 R; uniform float D;
+uniform vec2 P; uniform vec2 Q;
+uniform float M; uniform float V; uniform float H;
+uniform float wC; uniform float wG; uniform float wR; uniform float wT; uniform float wX; uniform float wDn;
+uniform vec2 AX; uniform vec4 RC; uniform float RR;
+
+float smin(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+float box(vec2 p, vec2 c, vec2 hs, float r) { vec2 q = abs(p - c) - hs + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float seg(vec2 p, vec2 a, vec2 b, float r) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - r; }
+float ell(vec2 p, vec2 c, vec2 ax, vec2 ab) { vec2 d = p - c; vec2 q = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x))) / ab; return (length(q) - 1.) * min(ab.x, ab.y); }
+// A shape fades out by shrinking as its weight drops.
+float on(float sd, float w) { return sd + (1. - w) * 9.; }
+float gIbeam(vec2 p, vec2 c, float h, float w) {
+  float s = h * .42;
+  return min(seg(p, c - vec2(0., h), c + vec2(0., h), w), min(seg(p, c + vec2(-s, -h), c + vec2(s, -h), w), seg(p, c + vec2(-s, h), c + vec2(s, h), w)));
+}
+float gChev(vec2 p, vec2 tip, vec2 ax, float s, float w) { vec2 n = vec2(-ax.y, ax.x); return min(seg(p, tip, tip - ax * s + n * s, w), seg(p, tip, tip - ax * s - n * s, w)); }
+float gArrows(vec2 p, vec2 c, vec2 ax, float L, float w) { vec2 a = c - ax * L, b = c + ax * L; return min(seg(p, a, b, w), min(gChev(p, b, ax, 4.5, w), gChev(p, a, -ax, 4.5, w))); }
+float gGrip(vec2 p, vec2 c, float s, float r) { return length(abs(p - c) - vec2(s)) - r; }
+float gSlash(vec2 p, vec2 c, float L, float w) { return seg(p, c + vec2(-L, L), c + vec2(L, -L), w); }
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, R.y * D - gl_FragCoord.y) / D;
+  float sd = 1e3, alpha = 1., sd2 = 1e3, a2 = 0.;
+  vec3 col = vec3(1.), col2 = vec3(0.);
+  vec3 grey = vec3(.55, .56, .62), mint = vec3(.49, 1., .77);
+  float press = wDn;
+  if (M < .5) {
+    col = mix(vec3(1., .6, .84), vec3(.48, .36, 1.), clamp(length(p - Q) / 28., 0., 1.));
+    alpha = .85;
+    float a = length(p - P) - 13., b = length(p - Q) - 4.;
+    float base = smin(b, a, 14.);
+    if (V < .5) {
+      // A: the drop flows onto the button, opens into a paw, stretches into a double arrow.
+      vec2 c = RC.xy + RC.zw * .5; c += (Q - c) * .06;
+      sd = mix(base, box(p, c, RC.zw * .5 + 4., RR + 4.), wC);
+      alpha = mix(.85, .24 + .1 * press, wC);
+      sd2 = on(length(p - Q) - 3.5, wC); a2 = 1.; col2 = vec3(1., .78, .92);
+      float sats = 1e3, dist = mix(20., 9., press);
+      for (int i = 0; i < 4; i++) { float an = .785 + float(i) * 1.5708; sats = min(sats, length(p - P - dist * vec2(cos(an), sin(an))) - 4.); }
+      sd = mix(sd, smin(smin(length(p - P) - mix(14., 10., press), sats, 7.), b, 10.), wG);
+      vec2 cr = mix(P, Q, .7);
+      float db = smin(seg(p, cr - AX * 13., cr + AX * 13., 2.5), min(length(p - cr - AX * 15.) - 6., length(p - cr + AX * 15.) - 6.), 5.);
+      sd = mix(sd, db, wR);
+      sd = mix(sd, gIbeam(p, Q, 11., 1.6), wT);
+      sd = mix(sd, length(p - mix(P, Q, .5)) - 7., wX);
+    } else if (V < 1.5) {
+      // B: the drop keeps its outline and a sign is cut out of it.
+      float g = max(max(wC, wG), max(max(wR, wT), wX));
+      vec2 c = mix(P, Q, .35 * g);
+      float body = smin(b, length(p - c) - mix(13., 17., g) * (1. - .1 * press), 14.);
+      float gl = 1e3;
+      gl = min(gl, on(abs(length(p - c) - mix(5., 3.5, press)) - 1.6, wC));
+      gl = min(gl, on(gGrip(p, c, mix(4.5, 3., press), 2.), wG));
+      gl = min(gl, on(gArrows(p, c, AX, 8., 1.3), wR));
+      gl = min(gl, on(gIbeam(p, c, 8., 1.3), wT));
+      gl = min(gl, on(gSlash(p, c, 6., 1.6), wX));
+      sd = max(body, -gl);
+    } else {
+      // C: only the silhouette and colour change.
+      float r = mix(13., 19., wC) * (1. - .18 * press * wC);
+      sd = smin(b, length(p - P) - r, 14.);
+      sd = mix(sd, smin(box(p, P, vec2(mix(12., 9., press)), mix(7., 5., press)), b, 8.), wG);
+      sd = mix(sd, ell(p, mix(P, Q, .6), AX, vec2(21., 8.)), wR);
+      sd = mix(sd, ell(p, Q, vec2(1., 0.), vec2(3., 13.)), wT);
+      sd = mix(sd, length(p - mix(P, Q, .5)) - 8., wX);
+      col = mix(col, mint, wC);
+    }
+    col = mix(col, grey, wX); alpha *= mix(1., .6, wX);
+  } else {
+    float rr = mix(15., 30., H);
+    float ring = abs(length(p - P) - rr) - 1.2;
+    float dt = length(p - Q) - 3.;
+    col = mix(vec3(1.), mint, H);
+    col2 = col; a2 = 1.;
+    vec2 d = p - P;
+    if (V < .5) {
+      // A: the ring becomes a frame around the button, corner brackets, an ellipse with arrows.
+      vec2 c = RC.xy + RC.zw * .5; c += (Q - c) * .05;
+      sd = mix(ring, abs(box(p, c, RC.zw * .5 + 5., RR + 5.)) - 1.3 - .4 * press, wC);
+      float s = mix(15., 10., press);
+      sd = mix(sd, max(abs(box(p, P, vec2(s), 4.)) - 1.4, s * .45 - min(abs(d.x), abs(d.y))), wG);
+      vec2 cr = mix(P, Q, .7);
+      float el = min(abs(ell(p, cr, AX, vec2(20., 9.))) - 1.2, min(gChev(p, cr + AX * 28., AX, 5., 1.2), gChev(p, cr - AX * 28., -AX, 5., 1.2)));
+      sd = mix(sd, el, wR);
+      sd = mix(sd, gIbeam(p, Q, 11., 1.2), wT);
+      float ang = atan(d.y, d.x);
+      sd = mix(sd, max(ring, (abs(fract(ang / 6.2832 * 14.) - .5) - .22) * rr * .45), wX);
+      sd2 = on(dt, 1. - wT);
+    } else if (V < 1.5) {
+      // B: the ring stays, the centre dot turns into a sign.
+      sd = abs(length(p - P) - rr * (1. - .12 * press)) - 1.2;
+      float g = max(max(wC, wG), max(max(wR, wT), wX));
+      float gl = on(dt, 1. - g);
+      gl = min(gl, on(length(p - Q) - mix(5., 3.5, press), wC));
+      gl = min(gl, on(gGrip(p, Q, mix(4., 2.8, press), 1.8), wG));
+      gl = min(gl, on(gArrows(p, Q, AX, 7., 1.2), wR));
+      gl = min(gl, on(gIbeam(p, Q, 8., 1.2), wT));
+      gl = min(gl, on(gSlash(p, Q, 5., 1.4), wX));
+      sd2 = gl;
+    } else {
+      // C: ticks and fill on the ring itself.
+      float r = mix(rr, 13., max(wC, wG));
+      float rg = abs(length(d) - r) - 1.2;
+      sd = min(rg, dt);
+      float ticks = 1e3;
+      float r0 = mix(r + 3., r - 3., press), r1 = mix(r + 8., r - 8., press);
+      for (int i = 0; i < 4; i++) { float an = float(i) * 1.5708; vec2 u = vec2(cos(an), sin(an)); ticks = min(ticks, seg(p, P + u * r0, P + u * r1, 1.2)); }
+      sd = min(sd, on(ticks, wG));
+      sd = min(sd, on(min(gChev(p, P + AX * (r + 8.), AX, 5., 1.2), gChev(p, P - AX * (r + 8.), -AX, 5., 1.2)), wR));
+      sd = mix(sd, min(abs(box(p, Q, vec2(5., 14.), 5.)) - 1.2, length(p - Q) - 1.5), wT);
+      sd = min(sd, on(seg(p, P + vec2(-.7, .7) * r, P + vec2(.7, -.7) * r, 1.2), wX));
+      sd2 = length(d) - r; a2 = (.22 + .2 * press) * wC; col2 = mint;
+    }
+    col = mix(col, grey, wX); col2 = mix(col2, grey, wX);
+  }
+  float fill = 1. - smoothstep(-.8, .8, sd);
+  float glow = M < .5 ? exp(-max(sd, 0.) / 9.) * .4 : exp(-max(sd, 0.) / 6.) * .25;
+  float A = clamp(fill + glow * (1. - fill), 0., 1.) * alpha;
+  vec3 c = col * A;
+  float f2 = (1. - smoothstep(-.8, .8, sd2)) * a2;
+  c = c * (1. - f2) + col2 * f2;
+  A = A + f2 * (1. - A);
+  gl_FragColor = vec4(c, A);
+}
+</script>
+<script>
+const INFO = [
+  [
+    { name: "A · Живая капля", idea: "Капля перетекает в форму того, на что наведена.", states: {
+      "Клик": "капля растекается по кнопке полупрозрачной подложкой, точка остаётся под пальцем",
+      "Можно взять": "раскрывается «лапкой» из четырёх капелек",
+      "Держишь": "лапка сжимается в плотный комок",
+      "Ресайз": "вытягивается в гантель вдоль направления",
+      "Текст": "стекает в тонкий I-курсор точно под указателем",
+      "Недоступно": "серая, маленькая, полупрозрачная" } },
+    { name: "B · Значок внутри", idea: "Капля чуть подрастает, внутри появляется вырезанный значок.", states: {
+      "Клик": "кольцо-мишень", "Можно взять": "четыре точки-ручка", "Держишь": "точки сближаются",
+      "Ресайз": "двойная стрелка по направлению", "Текст": "I-курсор", "Недоступно": "косая черта, капля серая" } },
+    { name: "C · Форма и цвет", idea: "Никаких значков: меняются только силуэт и цвет.", states: {
+      "Клик": "растёт и становится мятной, при нажатии сжимается", "Можно взять": "скруглённый квадрат",
+      "Держишь": "квадрат меньше и плотнее", "Ресайз": "вытянутый овал вдоль направления",
+      "Текст": "узкий вертикальный овал", "Недоступно": "серая и маленькая" } },
+  ],
+  [
+    { name: "A · Рамка", idea: "Кольцо превращается в рамку того, на что наведено.", states: {
+      "Клик": "обводит кнопку по её скруглению, точка остаётся", "Можно взять": "четыре уголка-скобки",
+      "Держишь": "скобки стягиваются", "Ресайз": "эллипс вдоль направления со стрелками по краям",
+      "Текст": "кольцо сжимается в I-курсор", "Недоступно": "пунктирное серое кольцо" } },
+    { name: "B · Значок в центре", idea: "Кольцо остаётся кольцом, вместо точки в центре значок.", states: {
+      "Клик": "точка становится крупнее", "Можно взять": "четыре точки-ручка", "Держишь": "точки сближаются, кольцо сжимается",
+      "Ресайз": "двойная стрелка", "Текст": "I-курсор", "Недоступно": "косая черта, кольцо серое" } },
+    { name: "C · Засечки", idea: "Кольцо получает метки и заливку, силуэт почти прежний.", states: {
+      "Клик": "кольцо сжимается и заливается мятным", "Можно взять": "четыре засечки наружу",
+      "Держишь": "засечки поворачивают внутрь", "Ресайз": "две стрелки снаружи кольца по направлению",
+      "Текст": "кольцо становится узкой «таблеткой»", "Недоступно": "серое, перечёркнутое" } },
+  ],
+];
+const LABEL = { "": "обычный", click: "клик", drag: "можно взять", grabbing: "держишь", "resize-h": "ресайз ↔",
+  "resize-v": "ресайз ↕", "resize-d": "ресайз ⤡", "resize-d2": "ресайз ⤢", text: "текст", disabled: "недоступно" };
+
+let mode = 0, variant = 0;
+const info = document.getElementById("info");
+function renderInfo() {
+  const v = INFO[mode][variant];
+  info.innerHTML = `<h3>${v.name}</h3><p style="margin:0">${v.idea}</p><ul>${Object.entries(v.states).map(([k, t]) => `<li><b>${k}:</b> ${t}</li>`).join("")}</ul>`;
+}
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  mode = +b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderInfo();
+});
+document.querySelectorAll("[data-variant]").forEach(b => b.onclick = () => {
+  variant = +b.dataset.variant;
+  document.querySelectorAll("[data-variant]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderInfo();
+});
+renderInfo();
+
+const stage = document.getElementById("stage"), canvas = document.getElementById("fx"), badge = document.getElementById("badge");
+const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true });
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }"));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, document.getElementById("fs").textContent));
+gl.linkProgram(prog); gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const U = {}; ["R", "D", "P", "Q", "M", "V", "H", "wC", "wG", "wR", "wT", "wX", "wDn", "AX", "RC", "RR"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+
+let W = 0, Hh = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = stage.clientWidth; Hh = stage.clientHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hh * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+const s = { P: [-100, -100], Q: [-100, -100], w: { C: 0, G: 0, R: 0, T: 0, X: 0 }, dn: 0, ax: [1, 0], rc: [0, 0, 1, 1], rr: 8, hot: 0 };
+let client = null, down = false, active = null, kind = "", overWin = false;
+
+function local(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function hover() {
+  if (!client) return;
+  if (active) { kind = active.kind; return; }
+  const el = document.elementFromPoint(client[0], client[1]);
+  overWin = !!el?.closest(".win");
+  const t = el?.closest("[data-cur]");
+  kind = t ? t.dataset.cur : "";
+  if (kind === "click") {
+    const r = t.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const rc = [r.left - sr.left, r.top - sr.top, r.width, r.height];
+    if (s.w.C < .05) s.rc = rc.slice();
+    s.target = rc; s.rr = parseFloat(getComputedStyle(t).borderTopLeftRadius) || 8;
+  }
+}
+stage.addEventListener("pointermove", e => {
+  client = [e.clientX, e.clientY]; s.Q = local(e);
+  if (s.P[0] < -50) s.P = s.Q.slice();
+  if (active) active.move(e);
+  hover();
+});
+stage.addEventListener("pointerleave", () => { if (!active) { client = null; s.Q = [-100, -100]; s.P = [-100, -100]; kind = ""; } });
+stage.addEventListener("pointerdown", e => {
+  down = true;
+  const t = e.target.closest("[data-cur]");
+  const start = [e.clientX, e.clientY];
+  if (t?.dataset.toggle !== undefined) t.classList.toggle("no");
+  const win = document.getElementById("win");
+  const box = el => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+  if (t?.hasAttribute("data-move") || t?.dataset.moveTarget) {
+    const el = t.dataset.moveTarget ? document.getElementById(t.dataset.moveTarget) : t, b = box(el);
+    active = { kind: "grabbing", move: ev => { el.style.left = b.x + ev.clientX - start[0] + "px"; el.style.top = b.y + ev.clientY - start[1] + "px"; } };
+  } else if (t?.dataset.resize) {
+    const b = box(win), side = t.dataset.resize;
+    active = { kind: t.dataset.cur, move: ev => {
+      const dx = ev.clientX - start[0], dy = ev.clientY - start[1];
+      if (side.includes("r")) win.style.width = Math.max(380, b.w + dx) + "px";
+      if (side.includes("b")) win.style.height = Math.max(330, b.h + dy) + "px";
+      if (side === "bl") { const w = Math.max(380, b.w - dx); win.style.width = w + "px"; win.style.left = b.x + b.w - w + "px"; }
+    } };
+  } else if (t?.dataset.split !== undefined) {
+    const left = t.previousElementSibling, total = t.parentElement.clientWidth - t.offsetWidth, l0 = left.offsetWidth;
+    active = { kind: "resize-h", move: ev => {
+      const l = Math.min(total - 60, Math.max(60, l0 + ev.clientX - start[0]));
+      left.style.flex = `0 0 ${l}px`; t.nextElementSibling.style.flex = "1";
+    } };
+  } else if (t?.dataset.slider !== undefined) {
+    const set = ev => { const r = t.getBoundingClientRect(), v = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+      t.querySelector(".fill").style.width = v * 100 + "%"; t.querySelector(".knob").style.left = v * 100 + "%"; };
+    set(e); active = { kind: "grabbing", move: set };
+  }
+  if (active) { stage.setPointerCapture(e.pointerId); e.preventDefault(); }
+  hover();
+});
+addEventListener("pointerup", () => { down = false; active = null; hover(); });
+
+const AXES = { "resize-h": [1, 0], "resize-v": [0, 1], "resize-d": [.7071, .7071], "resize-d2": [.7071, -.7071] };
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const k = 1 - Math.exp(-dt * 16), kw = 1 - Math.exp(-dt * 14);
+  s.P = [s.P[0] + (s.Q[0] - s.P[0]) * k, s.P[1] + (s.Q[1] - s.P[1]) * k];
+  const grab = kind === "grabbing";
+  const want = { C: kind === "click", G: kind === "drag" || grab, R: kind.startsWith("resize"), T: kind === "text", X: kind === "disabled" };
+  for (const n in s.w) s.w[n] += ((want[n] ? 1 : 0) - s.w[n]) * kw;
+  s.dn += ((down && (grab || kind === "click" || kind.startsWith("resize")) ? 1 : 0) - s.dn) * kw;
+  s.hot += ((overWin ? 1 : 0) - s.hot) * kw;
+  if (AXES[kind]) {
+    const a = AXES[kind];
+    let x = s.ax[0] + (a[0] - s.ax[0]) * kw, y = s.ax[1] + (a[1] - s.ax[1]) * kw, l = Math.hypot(x, y) || 1;
+    s.ax = [x / l, y / l];
+  }
+  if (s.target) s.rc = s.rc.map((v, i) => v + (s.target[i] - v) * kw);
+  badge.textContent = LABEL[kind] ?? kind;
+
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(U.R, W, Hh); gl.uniform1f(U.D, dpr);
+  gl.uniform2f(U.P, ...s.P); gl.uniform2f(U.Q, ...s.Q);
+  gl.uniform1f(U.M, mode); gl.uniform1f(U.V, variant); gl.uniform1f(U.H, s.hot);
+  gl.uniform1f(U.wC, s.w.C); gl.uniform1f(U.wG, s.w.G); gl.uniform1f(U.wR, s.w.R); gl.uniform1f(U.wT, s.w.T); gl.uniform1f(U.wX, s.w.X);
+  gl.uniform1f(U.wDn, s.dn); gl.uniform2f(U.AX, ...s.ax); gl.uniform4f(U.RC, ...s.rc); gl.uniform1f(U.RR, s.rr);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

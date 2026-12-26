@@ -67,6 +67,7 @@ WidgetSurface {
                     elide: Text.ElideRight
                 }
                 Button {
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     id: toggle
                     text: Activity.manualPaused ? "Я вернулся" : "Я отошёл"
                     enabled: Activity.loaded
@@ -83,6 +84,7 @@ WidgetSurface {
             Repeater {
                 model: [{title:"День", key:"day"}, {title:"Неделя", key:"week"}]
                 Button {
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
                     id: tab
                     required property var modelData
                     text: modelData.title
@@ -94,6 +96,7 @@ WidgetSurface {
             }
             Item { Layout.fillWidth: true }
             Button {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 text: "Сегодня"
                 onClicked: Activity.selectPeriod(Qt.formatDate(new Date(), "yyyy-MM-dd"), Activity.period)
                 background: Rectangle { radius: 8; color: Theme.raised }
@@ -103,6 +106,7 @@ WidgetSurface {
         RowLayout {
             Layout.fillWidth: true
             Button {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 id: previous
                 text: "‹"; implicitWidth: 30; implicitHeight: 28
                 Accessible.name: "Предыдущий период"
@@ -112,6 +116,7 @@ WidgetSurface {
             }
             UiText { Layout.fillWidth: true; text: root.periodLabel(); horizontalAlignment: Text.AlignHCenter; font.pixelSize: 12 }
             Button {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 id: next
                 text: "›"; implicitWidth: 30; implicitHeight: 28
                 enabled: root.canMoveForward()
@@ -176,6 +181,7 @@ WidgetSurface {
         RowLayout {
             Layout.fillWidth: true
             Button {
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
                 id: viewingButton
                 text: "Просмотр"
                 checked: Activity.viewing

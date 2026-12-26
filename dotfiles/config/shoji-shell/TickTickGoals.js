@@ -43,18 +43,23 @@ function timeline(tasks, projects, now) {
     return { from: from, to: to, days: days, lanes: lanes.filter(lane => lane.goals.length) };
 }
 
-// Tasks due today (overdue ones are left out), all-day first, then by time.
-function today(tasks, projects, now) {
+function dueTasks(tasks, projects, now, overdue) {
     const start = day(now);
     const end = day(now, 1);
-    const byId = {};
+    const byId = Object.create(null);
     for (const project of projects) byId[project.id] = project;
-    return tasks.filter(task => byId[task.projectId] && time(task.dueDate) >= start && time(task.dueDate) < end)
+    return tasks.filter(task => {
+        const due = time(task.dueDate);
+        return byId[task.projectId] && (overdue ? due < (task.isAllDay ? start : now) : due >= start && due < end);
+    })
         .map(task => {
             const date = new Date(time(task.dueDate));
+            const dateLabel = date.getDate() + " " + MONTHS[date.getMonth()]
+                + (date.getFullYear() === new Date(now).getFullYear() ? "" : " " + date.getFullYear());
+            const timeLabel = date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0");
             return { id: task.id, projectId: task.projectId, title: task.title, due: date.getTime(),
                 color: byId[task.projectId].color || "", project: byId[task.projectId].name,
-                when: task.isAllDay ? "" : date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0") };
+                when: [overdue ? dateLabel : "", task.isAllDay ? "" : timeLabel].filter(Boolean).join(" · ") };
         })
         .sort((a, b) => a.due - b.due);
 }

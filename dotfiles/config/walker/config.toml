@@ -28,6 +28,7 @@ provider = "providerlist"
 default = { input = "Найти приложение, файл или папку…", list = "Ничего не найдено" }
 desktopapplications = { input = "Найти приложение…", list = "Приложения не найдены" }
 files = { input = "Найти файл или папку…", list = "Файлы не найдены" }
+clipboard = { input = "Найти в буфере…", list = "Буфер пуст" }
 providerlist = { input = "Выбрать раздел…", list = "Разделы не найдены" }
 
 [providers.actions]
@@ -49,4 +50,11 @@ files = [
   { action = "opendir", label = "Открыть папку", bind = "ctrl Return" },
   { action = "copypath", label = "Копировать путь", bind = "ctrl shift c" },
   { action = "refresh_index", label = "Обновить поиск", bind = "ctrl r", after = "AsyncReload" },
+]
+clipboard = [
+  { action = "copy", label = "Копировать", default = true, bind = "Return" },
+  { action = "pin", label = "Закрепить", bind = "ctrl p", after = "AsyncClearReload" },
+  { action = "unpin", label = "Открепить", bind = "ctrl p", after = "AsyncClearReload" },
+  { action = "remove", label = "Удалить", bind = "ctrl d", after = "SimpleDelete" },
+  { action = "remove_all", label = "Очистить всё", bind = "ctrl shift d", after = "AsyncClearReload" },
 ]

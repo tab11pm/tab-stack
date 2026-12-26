@@ -18,7 +18,6 @@ PanelWindow {
     property string captureError: ""
     property string captureMode: ""
     readonly property string scripts: Settings.configHome + "/shojiwm/scripts"
-    readonly property bool hasFlameshot: Quickshell.iconPath("flameshot", true) !== ""
     readonly property var targetScreen: Quickshell.screens.find(s => s.name === targetOutput) || null
     screen: targetScreen
     anchors { top: true; bottom: true; left: true; right: true }
@@ -170,7 +169,7 @@ PanelWindow {
                     Layout.preferredWidth: 1
                     padding: 24
                     display: AbstractButton.IconOnly
-                    hint: picker.hasFlameshot ? "Flameshot" : "Снимок области"
+                    hint: "Снимок области"
                     KeyNavigation.right: windowButton
                     Keys.onReturnPressed: picker.capture("region")
                     Keys.onEnterPressed: picker.capture("region")
@@ -188,8 +187,8 @@ PanelWindow {
                         Behavior on shadowOpacity { NumberAnimation { duration: Theme.duration(160) } }
                     }
                     contentItem: Image {
-                        // Without Flameshot, screenshot-region falls back to slurp; the icon is pre-tinted Theme.ink.
-                        source: picker.hasFlameshot ? Quickshell.iconPath("flameshot") : Qt.resolvedUrl("icons/screenshot-region.svg")
+                        // screenshot-region runs slurp; the icon is pre-tinted Theme.ink.
+                        source: Qt.resolvedUrl("icons/screenshot-region.svg")
                         sourceSize.width: 72; sourceSize.height: 72
                         fillMode: Image.PreserveAspectFit
                     }

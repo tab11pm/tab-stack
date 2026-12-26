@@ -63,11 +63,23 @@ Singleton {
     // A strip of tabs and the gap under it. A group's tabs stand at the group's place and its members move over.
     readonly property int tabsReserve: 36
 
+    function liveTransition(transition) {
+        return typeof transition?.syncCovered === "function";
+    }
+
     function setTransition(outputName, transition) {
-        const next = Object.assign({}, transitions);
+        const next = {};
+        // Destroyed screens leave dead entries behind; drop them on every change.
+        for (const [name, entry] of Object.entries(transitions))
+            if (name !== outputName && liveTransition(entry)) next[name] = entry;
         if (transition) next[outputName] = transition;
-        else delete next[outputName];
         transitions = next;
+    }
+
+    // A recreated screen with the same name may already have registered its own transition.
+    function dropTransition(outputName, transition) {
+        const entry = transitions[outputName];
+        if (entry === transition || !liveTransition(entry)) setTransition(outputName, null);
     }
 
     function validPlacement(entry) {

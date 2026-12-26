@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 
 ComboBox {
+    HoverHandler { cursorShape: Qt.PointingHandCursor }
     id: control
     property string hint: ""
     implicitWidth: 218
@@ -52,6 +53,7 @@ ComboBox {
         }
     }
     delegate: ItemDelegate {
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
         id: entry
         required property var modelData
         required property int index
