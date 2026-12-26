@@ -70,9 +70,11 @@ class LauncherTests(unittest.TestCase):
             policy.mkdir()
             for name in ("system-auth", "system-local-login", "system-login"):
                 (policy / name).write_text("# installed policy\n")
+            (policy / "omarchy-lock-password").write_text("auth required pam_unix.so\n")
             with patch.object(launch, "PAM_DIRECTORY", policy):
                 pam_dir, service = launch.pam_configuration(Path(directory))
                 self.assertEqual(service, "shoji-lock")
+                self.assertEqual(Path(pam_dir), Path(directory) / "pam")
                 self.assertEqual((Path(pam_dir) / "system-login").resolve(), policy / "system-login")
                 self.assertIn("system-auth", (Path(pam_dir) / service).read_text())
                 self.assertEqual((Path(pam_dir) / service).stat().st_mode & 0o777, 0o600)

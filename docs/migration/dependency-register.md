@@ -298,17 +298,17 @@ ps -eo comm | rg '^(shoji_wm|quickshell|Hyprland|elephant|nm-applet|gnome-keyrin
 ### lock.pam
 
 - **Функция:** Независимая политика пароля
-- **Компонент/владелец:** /etc/pam.d/omarchy-lock-password; bundled lock/pam/shoji-lock
-- **Запуск/область:** Launcher выбирает первый существующий policy file
-- **Зависимость:** Omarchy CLI/IPC; локальная tab-stack
-- **Доказательство:** /etc/pam.d/shoji-lock отсутствует; omarchy-lock-password присутствует; swaylock и hyprlock policy отсутствуют. По текущему порядку launcher выбирает Omarchy policy. Реально запущенный locker/PAM выбор не подтверждён. Bundled shoji-lock включает system-auth и system-local-login.
-- **Статус:** подтверждено конфигурацией
-- **Ограничение:** Runtime state не подтверждён; D-Bus и процессы host недоступны из среды аудита.
-- **Решение:** заменить
+- **Компонент/владелец:** bundled lock/pam/shoji-lock; /etc/pam.d/shoji-lock как необязательная системная альтернатива
+- **Запуск/область:** Launcher выбирает только shoji-lock: системный файл, если он есть, иначе комплектную политику в приватном runtime
+- **Зависимость:** tab-stack и системные system-auth/system-local-login; Omarchy lock policy не выбирается
+- **Доказательство:** Первоначальный аудит нашёл /etc/pam.d/shoji-lock отсутствующим и omarchy-lock-password установленным. После точечной замены launcher host `--check` 2026-10-13 выбрал private-runtime shoji-lock; оператор подтвердил запрошенную ручную проверку неверного и верного пароля 2026-10-14. Системная Omarchy policy осталась без изменений.
+- **Статус:** выбор policy и password flow подтверждены на host
+- **Ограничение:** Live rollback и работа после фактического удаления Omarchy policy не проверены; повторный запрос и hotplug относятся к отдельным сценариям locker.
+- **Решение:** зависимость выбора policy устранена; остальные проверки этапа 2 открыты
 - **Этап:** 2
 - **Предусловия:** Сохранить rate limiting/account policy и проверить password flow
-- **Проверка:** Блокировка работает при отсутствии policy Omarchy
-- **Откат:** Восстановить прежнюю PAM конфигурацию до удаления Omarchy; не перезапускать active locker
+- **Проверка:** Ручная проверка неверного/верного пароля прошла; отсутствие policy Omarchy ещё не проверялось
+- **Откат:** Вернуть прежний launcher из проверенной приватной копии; системная PAM-конфигурация не менялась. Не менять launcher во время активной блокировки
 
 ### sleep.preparation
 

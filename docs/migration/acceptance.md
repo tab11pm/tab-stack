@@ -1,10 +1,12 @@
 # Матрица проверок миграции tab-stack
 
-Обновлено: 2026-10-11. Исходный аудит дополнен результатами установки 1А/1Б.
+Обновлено: 2026-10-14. Исходный аудит дополнен результатами установки 1А/1Б
+и отдельной приёмки блокировщика.
 Readiness и исправленная status-команда tab-stack прошли на host; оператор
 подтвердил два logout/relogin без reboot. Исторические сведения аудита ниже
 не отменяют эти результаты. Полный [список оставшихся проверок](independent-session-status.md#current-acceptance-checklist)
-сохраняет cold boot, process counts, reload, recovery и чистый Arch как pending.
+отделяет принятые process counts, reload и panel recovery от оставшихся
+cold boot, live rollback и чистого Arch.
 Живая приёмка начата: запуск Xorg для SDDM greeter подтверждён журналом
 текущей загрузки, остальные результаты отмечены отдельно.
 
@@ -40,7 +42,7 @@ cold boot и проверка отката на host.
 | вход | Да | tab-stack readiness/check PASS на host; target и пять services active/running, Wayland/ShojiWM peer и выбранные manager values проверены helper. Launcher/widgets работают по сообщению оператора; counts и panel/polkit display ownership отдельно pending. Автологин сохранён | Выбранная сессия tab-stack и правильное окружение | Ручной вход после проверки TTY; отдельно автологин, если нужен | 1 | не создан |
 | выход/повторный вход | Да | Оператор подтвердил два native logout/relogin без reboot после completed-session guard fix. Подробная automatic cleanup/audio/keyring/D-Bus изоляция отдельно pending | Завершается нужная сессия, повторный запуск без старых процессов | Сохранить работу и проверить logout/login, ownership процессов/targets | 1 | не создан |
 | panel recovery | Да | session.panel: WM restart=on-failure; runtime не проверен | Одна восстановленная панель, locker не затронут | Контролируемый отказ панели после проверки recovery | 1–2 | не создан |
-| lock | Да | lock.request и lock.pam: отдельный locker, сейчас Omarchy PAM fallback | Secure lock, неверный пароль не открывает сессию | После TTY/recovery проверить пароль, repeated request и outputs | 2 | не создан |
+| lock | Да | Отдельный locker и собственная `shoji-lock` policy: host `--check` выбрал её, оператор подтвердил неверный/верный пароль 2026-10-14; secure-lock panel isolation принята отдельно | Secure lock, неверный пароль не открывает сессию | Пароль принят; repeated request и hotplug/outputs остаются отдельными проверками | 2 | [статус](independent-session-status.md#independent-lock-pam-selection-applied-2026-10-13) |
 | suspend/resume | Да | sleep.preparation: unit/link и 15s delay; active неизвестен | Перед сном secure, после пробуждения закрытый экран | После lock acceptance проверить manual sleep и failure path | 3 | не создан |
 | lid | Да, ACPI lid виден | hardware.applicability: LID и батарея есть | Корректные sleep/clamshell действия с/без внешнего дисплея | Ручной сценарий на оборудовании после lock/sleep acceptance | 3 | не создан |
 | monitor hotplug | Да; фактическое подключение уточнить | Profile содержит HDMI/eDP; live output list не получен | Restore layout, secure coverage всех outputs | Подключить/отключить монитор, в том числе при lock/resume | 2–3, 5 | не создан |

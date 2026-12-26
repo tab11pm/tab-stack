@@ -32,11 +32,13 @@ success. Runtime diagnostics are in `$XDG_RUNTIME_DIR/shoji-lock/locker.log`.
 
 ## PAM and portability
 
-The launcher prefers `/etc/pam.d/shoji-lock`, then `omarchy-lock-password`,
-`swaylock`, or `hyprlock`. On Arch/Manjaro/Omarchy, the bundled `pam/shoji-lock`
-fallback includes the installed `system-auth` and `system-local-login` policies.
-Its private runtime directory links the distro's PAM files so transitive includes
-resolve correctly. No root-owned file is changed.
+The launcher uses `/etc/pam.d/shoji-lock` when it exists. Otherwise, on this
+Arch-family setup it uses the bundled `pam/shoji-lock`, which includes the
+installed `system-auth` and `system-local-login` policies. Its private runtime
+directory links the distro's PAM files so transitive includes resolve correctly.
+It does not select `omarchy-lock-password`, `swaylock`, `hyprlock` or `login`.
+No root-owned file is changed. The bundled policy requires both system includes;
+if either is missing, the launcher refuses to start the lock.
 
 For another distribution, provide a distro-appropriate password-only
 `/etc/pam.d/shoji-lock`. Multi-step PAM challenges, password expiry changes and

@@ -1,6 +1,6 @@
 # Independent session preparation status
 
-Updated: 2026-10-11. Stage 1B is **installed, partially accepted on the host**.
+Updated: 2026-10-14. Stage 1B is **installed, partially accepted on the host**.
 The operator reports readiness PASS and two successful logout/relogin cycles
 without reboot after the completed-session guard correction. The corrected
 read-only status command also passed on the host. These checks need no further
@@ -21,7 +21,8 @@ this checklist supersedes their older pending/failure statements.
 | Legacy targets/services | Operator snapshot: graphical-session.target, graphical-session-pre.target and omarchy-sleep-lock.service all inactive. Own target and all five services active/running. |
 | Polkit agent count | Focused operator snapshot found exactly one polkit-kde-auth candidate with all four UIDs matching the desktop user and ShojiWM as parent. Reading /proc/PID/exe returned EACCES, explaining the earlier zero executable-verified count. Process presence/parentage confirmed; exact executable identity, display ownership and successful authorization remain unverified. No agent launched or restarted. |
 | TSX reload | Operator host lifecycle PASS: readiness preserved, own services active, legacy targets inactive, same process PID/start identities and same unit states/MainPIDs/activation timestamps; one new successful reload event and zero failures. The operator also explicitly confirmed preserved windows, panel, Alt+Tab/MRU and monitor layout. Lifecycle and visual reload acceptance PASS; no repeat requested. |
-| Panel crash/recovery and locker isolation | Unlocked panel recovery host lifecycle PASS: one stable replacement panel, unchanged compositor/polkit/Elephant and unit states/activation identities. Visual confirmation pending. Secure-lock isolation remains separate. Operator also confirmed the night-filter repair after unlock. |
+| Independent lock PAM selection | Installed launcher `--check` selected bundled `shoji-lock`, and the operator confirmed the requested wrong/correct password check worked on 2026-10-14. Live rollback and other Stage 2 scenarios remain separate. Do not repeat the accepted password check without a new reason. |
+| Panel crash/recovery and locker isolation | Unlocked and secure-lock panel recovery lifecycle PASS; operator confirmed the desktop stayed hidden until password entry and worked after normal unlock. Night-filter repair confirmed. No repeat panel-failure test requested. |
 | Cold boot without kisa launching Hyprland/Omarchy | Pending explicit observation; administrator's separate session is outside this check. |
 | Clean-user / clean-Arch installation | Pending; staging a temporary home is not a clean operating system. |
 | User rollback guards | Fresh staging rehearsal PASS with the two original backed-up integration files: later edit refused without partial restore, reverse-order rollback restored bytes/modes/ownership, added component files removed, MRU/monitor hook preserved. Live files unchanged. |
@@ -414,3 +415,91 @@ panel regression; no Blender, audio, session or service action was performed.
 The operator requested continuation of the acceptance list. Existing unlocked
 recovery lifecycle evidence is accepted, with explicit visual confirmation
 still separate. Clean-Arch work remains deferred.
+
+## Lock status notification compatibility (2026-10-12)
+
+A manual read-only observation confirmed that locker IPC was reachable and
+reported secure=true while its forwarded locked property remained false. All
+armed attempts refused before signalling the panel; secure-lock isolation is
+still pending. Quickshell 0.3.1's WlSessionLock::setLocked/realizeLockTarget
+acquires the lock without emitting lockStateChanged when its manager already
+exists, leaving a dependent QML binding stale. See the pinned upstream
+[source](https://github.com/quickshell-mirror/quickshell/blob/v0.3.1/src/wayland/session_lock.cpp#L106-L169).
+
+The status IPC method now reads WlSessionLock's locked and secure getters
+directly instead of the forwarded root bindings. The same narrow change was
+installed with a private backup; authentication, unlock logic, lock requests,
+night-filter behavior and services were preserved. A JavaScript boundary
+regression check demonstrates live state despite stale forwarded bindings
+and rejects stale positive state after unlock. Existing 60 session tests pass
+with one sandbox socket skip; three secure-state guard tests also pass.
+QML lint exits 255 without diagnostics for both the original backup and edited
+installed component in this environment, so lint validation is unresolved.
+A new manually requested lock under the read-only observer must confirm live
+locked=true/secure=true before another panel-failure experiment is considered.
+No secure-lock isolation success is claimed.
+
+
+The operator's subsequent read-only manual-lock observation confirmed
+locked=true and secure=true, exactly one independent locker, and PASS from
+the original secure_locker identity/state checks. This confirms the IPC getter
+compatibility repair on the host. No process signal was sent; panel recovery
+under secure lock remains pending the separate operator-armed scenario.
+
+
+The next armed operator attempt stopped before any signal, after obtaining a
+secure locker, with a locker-identity mismatch. Investigation found the private
+probe incorrectly treated PPID as part of the detached locker's identity. The
+launch helper intentionally exits after secure confirmation; legitimate
+reparenting must not be treated as a PID/start-time replacement. The private
+probe now compares locker PID and start ticks before/after IPC and before any
+signal, retaining UID/executable/exact-path/single-instance and locked/secure
+checks. Main-panel compositor-parent checks remain strict. A regression test
+accepts unchanged PID/start across reparenting; existing tests still refuse
+changed PID/start and insecure state. Four locker guard tests and six panel
+comparison/safety tests pass. No desktop or service change was made. The actual
+secure-lock panel recovery is still pending; the stopped attempt proves none.
+
+
+## Secure-lock panel recovery observed (2026-10-12)
+
+The operator's repaired armed probe passed. Its private evidence confirms one
+panel-only failure signal, the same locker PID/start identity with locked=true
+and secure=true throughout the sampled recovery, one stable replacement panel,
+and unchanged compositor, polkit, Elephant, boot and unit state/activation
+identities. The saved evidence was independently checked against these claims.
+No locker signal, password/unlock IPC, compositor restart or automatic fallback
+was performed. This accepts the secure-lock isolation lifecycle scenario.
+
+Operator visual confirmation remains separate: whether the desktop stayed
+hidden until authentication and whether panel, windows, MRU and monitors worked
+after normal unlock. The script's reminder is not evidence of those observations.
+Clean-Arch testing and remaining Omarchy dependencies are still pending.
+
+
+The operator subsequently confirmed that the desktop remained hidden before
+password authentication and that everything worked after normal unlock. This
+closes the visual acceptance for the secure-lock panel recovery scenario.
+Music continued while locked; application suspension was not part of the lock
+contract. No repeat panel-failure or secure-lock experiment is required for
+this accepted result. This does not close remaining Omarchy dependencies,
+clean-Arch testing, cold-boot acceptance or live rollback validation.
+
+## Independent lock PAM selection applied (2026-10-13)
+
+The installed `shoji-shell/lock/launch.py` was replaced as a single guarded
+user-file change, with the previous exact bytes retained in a private backup.
+The installed file's SHA256 and mode match the reviewed source (644). The
+non-locking `--check` passed on the host: QML loaded, ext-session-lock-v1 was
+available, and the selected service was the bundled private-runtime
+`shoji-lock/pam/shoji-lock`, not `omarchy-lock-password`. No system PAM file,
+SDDM entry, compositor, service or session was changed or restarted.
+
+The operator subsequently reported that the requested manual lock check worked
+correctly, covering the wrong-password refusal and correct-password unlock
+requested in the handoff. This accepts password flow through the newly selected
+`shoji-lock` policy on this host; it does not establish the remaining Stage 2
+hotplug, repeated-request or sleep behavior. No panel-failure or password test
+needs repeating without a new reason. The guarded one-file rollback is documented
+in [the lock PAM cutover guide](lock-pam-cutover.md); the live rollback has not
+been exercised.
