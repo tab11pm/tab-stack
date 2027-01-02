@@ -10,7 +10,7 @@ FocusScope {
     required property string outputName
     focus: true
     readonly property real expandedWidth: Math.min(620, width * 0.56)
-    readonly property real cardHeight: Math.min(388, height * 0.40, Math.max(100, height - layoutHeight - (animatedMode ? 252 : 302)))
+    readonly property real cardHeight: Math.min(388, height * 0.40, Math.max(100, height - layoutHeight - 302))
     readonly property real layoutHeight: Math.min(220, height * 0.23)
     readonly property real layoutWidth: Math.min(620, width * 0.72)
     readonly property var previewScreens: Quickshell.screens.slice().sort((a, b) => a.x - b.x || a.y - b.y)
@@ -20,14 +20,15 @@ FocusScope {
     readonly property real desktopHeight: Quickshell.screens.length ? Math.max(...Quickshell.screens.map(s => s.y + s.height)) - desktopTop : 1
     readonly property var savedLive: Wallpapers.liveFor(outputName)
     property bool animatedMode: !!savedLive
+    readonly property var groups: animatedMode ? LiveWallpaperGroups : WallpaperGroups
     property bool span: savedLive ? savedLive.mode === "span" : !!(Wallpapers.frameFor(outputName) || {}).span
     readonly property var targetScreen: Quickshell.screens.find(s => s.name === outputName)
     readonly property real frameWidth: span ? desktopWidth : targetScreen ? targetScreen.width : width
     readonly property real frameHeight: span ? desktopHeight : targetScreen ? targetScreen.height : height
     readonly property var selectedLive: animatedMode && carousel.currentIndex >= 0
-        ? LiveWallpapers.items[carousel.currentIndex] || null : null
+        ? groups.images[carousel.currentIndex] || null : null
     readonly property string selectedWallpaper: !animatedMode && carousel.currentIndex >= 0 && carousel.currentIndex < carousel.count
-        ? (WallpaperGroups.images[carousel.currentIndex] || {}).fileUrl || "" : ""
+        ? (root.groups.images[carousel.currentIndex] || {}).fileUrl || "" : ""
     readonly property var widgetLabels: ({ limits: "Лимиты AI", sessions: "Сессии", neko: "Котик",
         github: "GitHub", hermes: "Hermes", deepseek: "DeepSeek API", music: "Музыка", weather: "Погода", activity: "Время за ПК", profile: "Профиль", home: "Home Zone", "gaming-home": "Home Zone · Gaming" })
     readonly property var widgetIcons: ({ limits: "session-codex", sessions: "keyboard", github: "git-pull-request",
@@ -63,7 +64,6 @@ FocusScope {
         if (animatedMode) chosenLive = chosenWallpaper;
         else chosenStill = chosenWallpaper;
         animatedMode = value;
-        if (value && activeRow === -2) Wallpapers.pickerRow = -1;
         chosenWallpaper = value ? chosenLive : chosenStill;
         selectionError = "";
         selectSaved();
@@ -72,11 +72,11 @@ FocusScope {
     function focusRow(row) { Wallpapers.pickerRow = row; selectionError = ""; forceActiveFocus(); }
     function step(direction) {
         if (Wallpapers.saving) return;
-        if (activeRow === -2 && !animatedMode) {
-            if (!WallpaperGroups.ready || WallpaperGroups.saving) return;
-            const options = WallpaperGroups.options;
-            const index = options.findIndex(group => group.id === WallpaperGroups.selected);
-            WallpaperGroups.select(options[Math.max(0, Math.min(options.length - 1, index + direction))].id);
+        if (activeRow === -2) {
+            if (!root.groups.ready || root.groups.saving) return;
+            const options = root.groups.options;
+            const index = options.findIndex(group => group.id === root.groups.selected);
+            root.groups.select(options[Math.max(0, Math.min(options.length - 1, index + direction))].id);
         } else if (activeRow === -1) {
             setAnimated(direction > 0);
         } else if (activeRow === 1) {
@@ -95,7 +95,7 @@ FocusScope {
     }
     function requestPreviews() {
         Wallpapers.requestPreviews(carousel.currentIndex, Math.ceil(width / (Math.min(136, width * 0.13) + 52) / 2) + 2,
-            animatedMode ? LiveWallpapers.items.map(item => item.preview) : WallpaperGroups.images.map(item => item.fileUrl));
+            root.groups.images.map(item => item.preview ?? item.fileUrl));
     }
     function applySelected() {
         if (groupEditor.visible) return;
@@ -109,7 +109,7 @@ FocusScope {
             geometry: { x: span ? desktopLeft : targetScreen.x, y: span ? desktopTop : targetScreen.y,
                 width: frameWidth, height: frameHeight } };
         if (animatedMode) {
-            if (!selectedLive) { selectionError = "Подпишись на обои в Steam Workshop и нажми R для обновления."; return; }
+            if (!selectedLive) { selectionError = root.groups.selected ? "Добавь обои в эту группу или выбери другую." : "Подпишись на обои в Steam Workshop и нажми R для обновления."; return; }
             if (!LiveWallpapers.available) { selectionError = "Установи Wallpaper Engine в Steam — нужны его ресурсы."; return; }
             if (!carousel.currentItem || !carousel.currentItem.loaded) {
                 selectionError = "Дождись полного кадра для выбора области. Если он не загрузился, выбери другие обои.";
@@ -119,7 +119,7 @@ FocusScope {
             return;
         }
         if (!selectedWallpaper) {
-            selectionError = WallpaperGroups.selected ? "Добавь фотографии в эту группу или выбери другую." : "В папке обоев нет изображений.";
+            selectionError = root.groups.selected ? "Добавь обои в эту группу или выбери другую." : "В папке обоев нет изображений.";
             return;
         }
         if (selectedWallpaper && selectedWallpaper !== Wallpapers.current(outputName)
@@ -139,17 +139,9 @@ FocusScope {
             restoringWallpaper = false;
             return;
         }
-        if (animatedMode) {
-            const path = chosenWallpaper || (savedLive ? savedLive.path : "");
-            const index = LiveWallpapers.items.findIndex(item => item.path === path);
-            carousel.currentIndex = index >= 0 ? index : LiveWallpapers.items.length ? 0 : -1;
-            requestPreviews();
-            Qt.callLater(centerWallpaper);
-            return;
-        }
-        const selected = chosenWallpaper || Wallpapers.current(outputName);
-        for (let i = 0; i < WallpaperGroups.images.length; i++) {
-            if (WallpaperGroups.images[i].fileUrl === selected) {
+        const selected = chosenWallpaper || (animatedMode ? (savedLive ? savedLive.path : "") : Wallpapers.current(outputName));
+        for (let i = 0; i < root.groups.images.length; i++) {
+            if ((animatedMode ? root.groups.images[i].path : root.groups.images[i].fileUrl) === selected) {
                 carousel.currentIndex = i;
                 requestPreviews();
                 Qt.callLater(centerWallpaper);
@@ -174,12 +166,11 @@ FocusScope {
         restoringLayout = false;
     }
     Component.onCompleted: { selectSaved(); Qt.callLater(selectLayout); LiveWallpapers.scan(); forceActiveFocus(); }
-    Connections { target: LiveWallpapers; function onItemsChanged() { if (root.animatedMode) root.selectSaved(); } }
     Connections {
-        target: WallpaperGroups
+        target: root.groups
         function onImagesChanged(): void {
             root.selectionError = "";
-            if (!root.animatedMode) Qt.callLater(root.selectSaved);
+            Qt.callLater(root.selectSaved);
         }
     }
     Connections {
@@ -191,32 +182,32 @@ FocusScope {
     }
     Keys.onEscapePressed: event => {
         if (groupEditor.visible) {
-            if (!WallpaperGroups.saving) groupEditor.close();
+            if (!root.groups.saving) groupEditor.close();
         } else Wallpapers.cancel();
         event.accepted = true;
     }
     Keys.onUpPressed: event => {
         if (groupEditor.visible) { event.accepted = true; return; }
         if (event.modifiers & Qt.ShiftModifier) setCrop(crop.x, crop.y - 0.05, crop.zoom);
-        else focusRow(Math.max(animatedMode ? -1 : -2, activeRow - 1));
+        else focusRow(Math.max(-2, activeRow - 1));
     }
     Keys.onDownPressed: event => {
         if (groupEditor.visible) { event.accepted = true; return; }
         if (event.modifiers & Qt.ShiftModifier) setCrop(crop.x, crop.y + 0.05, crop.zoom);
         else focusRow(Math.min(1, activeRow + 1));
     }
-    Keys.onTabPressed: if (!groupEditor.visible) focusRow(activeRow === 1 ? (animatedMode ? -1 : -2) : activeRow + 1)
-    Keys.onBacktabPressed: if (!groupEditor.visible) focusRow(activeRow === (animatedMode ? -1 : -2) ? 1 : activeRow - 1)
+    Keys.onTabPressed: if (!groupEditor.visible) focusRow(activeRow === 1 ? -2 : activeRow + 1)
+    Keys.onBacktabPressed: if (!groupEditor.visible) focusRow(activeRow === -2 ? 1 : activeRow - 1)
     Keys.onPressed: event => {
         if (groupEditor.visible) return;
-        if (!animatedMode && event.key === Qt.Key_G) {
+        if (event.key === Qt.Key_G) {
             focusRow(-2);
             event.accepted = true;
-        } else if (!animatedMode && event.key === Qt.Key_N && WallpaperGroups.ready && !WallpaperGroups.saving) {
+        } else if (event.key === Qt.Key_N && root.groups.ready && !root.groups.saving) {
             groupEditor.edit("");
             event.accepted = true;
-        } else if (!animatedMode && event.key === Qt.Key_E && WallpaperGroups.selected && !WallpaperGroups.saving) {
-            groupEditor.edit(WallpaperGroups.selected);
+        } else if (event.key === Qt.Key_E && root.groups.selected && !root.groups.saving) {
+            groupEditor.edit(root.groups.selected);
             event.accepted = true;
         } else if (event.key === Qt.Key_R || event.key === Qt.Key_F5) {
             LiveWallpapers.scan();
@@ -253,7 +244,7 @@ FocusScope {
         }
     }
     MouseArea { anchors.fill: parent; onClicked: Wallpapers.cancel() }
-    WallpaperGroupEditor { id: groupEditor; parent: root }
+    WallpaperGroupEditor { id: groupEditor; parent: root; groups: root.groups }
     UiText {
         objectName: "selectedLayoutName"
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 24 }
@@ -267,7 +258,6 @@ FocusScope {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: kinds.top; bottomMargin: 10 }
         width: Math.min(640, root.width - 40)
         height: 36
-        visible: !root.animatedMode
         opacity: root.activeRow === -2 ? 1 : 0.78
         Behavior on opacity { NumberAnimation { duration: 160 } }
         spacing: 8
@@ -277,27 +267,27 @@ FocusScope {
             id: groupChoice
             Layout.fillWidth: true
             implicitHeight: 36
-            model: WallpaperGroups.options
+            model: root.groups.options
             textRole: "name"; valueRole: "id"
-            currentIndex: WallpaperGroups.options.findIndex(group => group.id === WallpaperGroups.selected)
-            displayText: currentIndex >= 0 ? WallpaperGroups.options[currentIndex].name + " · " + WallpaperGroups.options[currentIndex].count : "Все изображения"
-            enabled: WallpaperGroups.ready && !WallpaperGroups.saving
+            currentIndex: root.groups.options.findIndex(group => group.id === root.groups.selected)
+            displayText: currentIndex >= 0 ? root.groups.options[currentIndex].name + " · " + root.groups.options[currentIndex].count : root.groups.allName
+            enabled: root.groups.ready && !root.groups.saving
             font.family: Theme.font; font.pixelSize: 12
             palette.text: Theme.ink; palette.buttonText: Theme.ink; palette.window: Theme.raised
             palette.base: Theme.raised; palette.highlight: Theme.accent; palette.highlightedText: Theme.surface
             background: Rectangle { color: groupChoice.hovered ? Theme.hover : Theme.raised; radius: 8; border.color: groupChoice.visualFocus ? Theme.accent : "transparent" }
             Accessible.name: "Группа обоев"
-            onActivated: WallpaperGroups.select(WallpaperGroups.options[currentIndex].id)
+            onActivated: root.groups.select(root.groups.options[currentIndex].id)
         }
         ActionButton {
             text: "Новая группа"; font.pixelSize: 12
-            enabled: WallpaperGroups.ready && !WallpaperGroups.saving
+            enabled: root.groups.ready && !root.groups.saving
             onClicked: groupEditor.edit("")
         }
         ActionButton {
             text: "Изменить"; font.pixelSize: 12
-            enabled: WallpaperGroups.ready && !WallpaperGroups.saving && !!WallpaperGroups.selected
-            onClicked: groupEditor.edit(WallpaperGroups.selected)
+            enabled: root.groups.ready && !root.groups.saving && !!root.groups.selected
+            onClicked: groupEditor.edit(root.groups.selected)
         }
     }
     HoverHandler {
@@ -398,11 +388,11 @@ FocusScope {
         onCountChanged: Qt.callLater(root.selectSaved)
         onWidthChanged: Qt.callLater(root.selectSaved)
         anchors { left: parent.left; right: parent.right }
-        y: Math.max(root.animatedMode ? 86 : 136, (root.height - height - root.layoutHeight - 32) / 2)
+        y: Math.max(136, (root.height - height - root.layoutHeight - 32) / 2)
         height: root.cardHeight + 48
         opacity: root.activeRow === 0 ? 1 : 0.68
         Behavior on opacity { NumberAnimation { duration: 160 } }
-        model: root.animatedMode ? LiveWallpapers.items.length : WallpaperGroups.images.length
+        model: root.groups.images.length
         orientation: ListView.Horizontal
         spacing: 52
         clip: true
@@ -430,9 +420,9 @@ FocusScope {
         delegate: Item {
             id: card
             required property int index
-            readonly property var entry: root.animatedMode ? LiveWallpapers.items[index] || {} : ({})
-            readonly property string fileUrl: root.animatedMode ? entry.preview || "" : (WallpaperGroups.images[index] || {}).fileUrl || ""
-            readonly property string fileName: root.animatedMode ? entry.title || "" : (WallpaperGroups.images[index] || {}).fileName || ""
+            readonly property var entry: root.groups.images[index] || {}
+            readonly property string fileUrl: entry.preview ?? entry.fileUrl ?? ""
+            readonly property string fileName: entry.fileName || ""
             readonly property bool selected: ListView.isCurrentItem
             readonly property bool loaded: preview.status === Image.Ready
             readonly property bool failed: preview.status === Image.Error
@@ -545,19 +535,20 @@ FocusScope {
     ColumnLayout {
         anchors.centerIn: carousel
         width: Math.min(460, root.width - 40)
-        visible: !root.animatedMode && carousel.count === 0
+        visible: carousel.count === 0 && (!root.animatedMode || LiveWallpapers.catalogReady)
         spacing: 12
         UiText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: WallpaperGroups.selected ? "В этой группе пока нет доступных фотографий" : "В папке обоев пока нет фотографий"
+            text: root.groups.selected ? "В этой группе пока нет доступных обоев"
+                : root.animatedMode ? "Подпишись на обои в Steam Workshop и нажми R" : "В папке обоев пока нет фотографий"
             wrapMode: Text.Wrap
             color: Theme.muted
         }
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            ActionButton { text: "Добавить фотографии"; visible: !!WallpaperGroups.selected; enabled: WallpaperGroups.ready && !WallpaperGroups.saving; onClicked: groupEditor.edit(WallpaperGroups.selected) }
-            ActionButton { text: "Все изображения"; visible: !!WallpaperGroups.selected; enabled: !WallpaperGroups.saving; onClicked: WallpaperGroups.select("") }
+            ActionButton { text: "Добавить обои"; visible: !!root.groups.selected; enabled: root.groups.ready && !root.groups.saving; onClicked: groupEditor.edit(root.groups.selected) }
+            ActionButton { text: root.groups.allName; visible: !!root.groups.selected; enabled: !root.groups.saving; onClicked: root.groups.select("") }
         }
     }
     ListView {
@@ -735,7 +726,7 @@ FocusScope {
         width: Math.min(640, root.width - 32)
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        text: Wallpapers.error || root.selectionError || (!groupEditor.visible ? WallpaperGroups.error : "")
+        text: Wallpapers.error || root.selectionError || (!groupEditor.visible ? root.groups.error : "")
         visible: text.length > 0
         color: Theme.danger
         Accessible.role: Accessible.AlertMessage

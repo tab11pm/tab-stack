@@ -2,6 +2,7 @@ integrations.env
 wallpapers.json
 monitors.json
 wallpaper-groups.json
+live-wallpaper-groups.json
 *.local.*
 *.qsb
 *.pyc

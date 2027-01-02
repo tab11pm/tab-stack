@@ -41,6 +41,8 @@ def main():
             {"id": "group_fixture", "name": "Night", "images": ["file:///tmp/wallpaper-groups-fixture/night.png"]}
         ]}
         groups.write_text(json.dumps(group_state) + "\n")
+        live_groups = config / "shoji-shell/live-wallpaper-groups.json"
+        live_groups.write_text(json.dumps(group_state) + "\n")
         monitors = config / "shoji-shell/monitors.json"
         monitor_state = {"primary": "DP-1", "outputs": [
             {"name": "DP-1", "x": 0, "y": 0, "scale": 1,
@@ -73,6 +75,7 @@ def main():
         assert config.joinpath("shojiwm/src/shortcut-model.ts").is_file()
         assert "local setting" in local.read_text()
         assert json.loads(groups.read_text()) == group_state, "Reinstall lost wallpaper groups"
+        assert json.loads(live_groups.read_text()) == group_state, "Reinstall lost live wallpaper groups"
         assert config.joinpath("shoji-shell/WallpaperGroups.qml").is_file()
         assert config.joinpath("shoji-shell/WallpaperGroupEditor.qml").is_file()
         assert json.loads(monitors.read_text()) == monitor_state, "Reinstall lost monitor settings"

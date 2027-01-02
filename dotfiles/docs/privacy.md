@@ -37,8 +37,8 @@ paths are rendered only in installed copies.
 
 `integrations.env`, selected wallpaper paths, dock pins, widget caches, session
 titles, the local `deepseek-api-key` file and balance ledger, account balances and provider output belong to the installing user. The
-wallpaper groups file (`wallpaper-groups.json`) also contains private collection
-names and photo paths; it is excluded from publication and preserved on reinstall.
+wallpaper groups files (`wallpaper-groups.json`, `live-wallpaper-groups.json`) also
+contain private collection names and wallpaper paths; they are excluded from publication and preserved on reinstall.
 The monitor profile (`monitors.json`) contains local output choices and geometry;
 it is also excluded from publication and preserved on reinstall.
 The installer keeps live configuration outside the repository. It backs up replaced

@@ -11,7 +11,7 @@ directory="$(xdg-user-dir PICTURES)/Скриншоты"
 mkdir -p -- "$directory"
 screenshot="$directory/region-$(date +%Y%m%d-%H%M%S-%N).png"
 grim -g "$geometry" "$screenshot" 9>&-
-wl-copy --type image/png < "$screenshot" 9>&-
+"$(dirname -- "$0")/screenshot-copy" "$screenshot" 9>&-
 if command -v notify-send >/dev/null 2>&1; then
     notify-send "Скриншот сохранён и скопирован" "$screenshot" 9>&- || true
 fi

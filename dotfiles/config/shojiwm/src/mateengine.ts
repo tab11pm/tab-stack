@@ -3,6 +3,7 @@ import type { IpcServer } from "shoji_wm/ipc";
 import {
   HybridWindowManager,
   isMateEngineWindow,
+  isPictureInPictureWindow,
   WINDOW_STATE_RECT,
   WINDOW_STATE_MINIMIZED,
   WINDOW_STATE_MAXIMIZED,
@@ -55,9 +56,10 @@ function surfaces(wm: HybridWindowManager, zIndex: (window: WaylandWindow) => nu
   const result: Surface[] = [];
   for (const window of wm.listWindows()) {
     const rect = windowRect(window);
-    const visible = !window.state[WINDOW_STATE_MINIMIZED]() && window.state[WINDOW_STATE_WORKSPACE_VISIBLE]() &&
-      window.state[WINDOW_STATE_WORKSPACE_OPACITY]() > 0;
-    const visualRect = { ...rect, y: rect.y + window.state[WINDOW_STATE_WORKSPACE_OFFSET_Y]() };
+    const isPiP = isPictureInPictureWindow(window);
+    const visible = !window.state[WINDOW_STATE_MINIMIZED]() && (isPiP ||
+      (window.state[WINDOW_STATE_WORKSPACE_VISIBLE]() && window.state[WINDOW_STATE_WORKSPACE_OPACITY]() > 0));
+    const visualRect = isPiP ? rect : { ...rect, y: rect.y + window.state[WINDOW_STATE_WORKSPACE_OFFSET_Y]() };
     result.push({ id: `window:${window.id}`, appId: window.appId() ?? "shoji-window", rect,
       visualRect, visible, z: zIndex(window), self: isMateEngineWindow(window), dock: false,
       maximized: window.state[WINDOW_STATE_MAXIMIZED](),

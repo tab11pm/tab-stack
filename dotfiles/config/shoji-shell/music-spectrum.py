@@ -1,4 +1,4 @@
-"""24 spectrum bands from browser or MateEngine playback; never a microphone."""
+"""24 spectrum bands from browser, Telegram or MateEngine playback; never a microphone."""
 import json
 import cmath
 import math
@@ -86,26 +86,48 @@ def media_owner(pid):
             elif binary == "MateEngineX.x86_64":
                 owner = pid
                 kind = "mateengine"
+            elif binary in {"Telegram", "telegram-desktop"}:
+                owner = pid
+                kind = "telegram"
             pid = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
         except (OSError, ValueError, IndexError):
             break
     return owner, kind
 
 
-def targets(owner):
-    matches = []
-    for stream in pulse_list("sink-inputs"):
+def stream_pid(stream, clients):
+    # Native PipeWire streams (Telegram) carry the pid only on their client.
+    client = clients.get(str(stream.get("client")), {})
+    for item in (stream, client):
         try:
-            pid = int(stream.get("properties", {}).get("application.process.id", 0))
+            pid = int(item.get("properties", {}).get("application.process.id", 0))
         except (TypeError, ValueError):
             continue
+        if pid > 0:
+            return pid
+    return 0
+
+
+def telegram_playing():
+    # Calls and notification sounds share the stream but are not music.
+    result = subprocess.run(["busctl", "--user", "get-property", "org.mpris.MediaPlayer2.TelegramDesktop",
+                             "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", "PlaybackStatus"],
+                            capture_output=True, text=True, timeout=2)
+    return result.stdout.strip() == 's "Playing"'
+
+
+def targets(owner):
+    matches = []
+    clients = {str(client.get("index")): client for client in pulse_list("clients")}
+    for stream in pulse_list("sink-inputs"):
+        pid = stream_pid(stream, clients)
         if stream.get("corked", True) or stream.get("mute", False):
             continue
         stream_owner, kind = media_owner(pid)
         if owner:
             stream_owner = owner if descendant(pid, owner) else 0
             kind = kind or "browser"
-        if stream_owner:
+        if stream_owner and (kind != "telegram" or telegram_playing()):
             matches.append((stream, stream_owner, kind))
     # ponytail: a shared browser stream may mix tabs; exact tab isolation needs a browser capture bridge.
     if not matches:
@@ -248,6 +270,10 @@ if __name__ == "__main__":
         assert len(low) == BARS and low.index(max(low)) < high.index(max(high))
         assert all(math.isfinite(value) for value in bands([math.nan] * SIZE))
         assert descendant(os.getpid(), os.getpid()) and not descendant(0, os.getpid())
+        clients = {"7": {"properties": {"application.process.id": "42"}}}
+        assert stream_pid({"client": "7", "properties": {}}, clients) == 42
+        assert stream_pid({"client": "7", "properties": {"application.process.id": "9"}}, clients) == 9
+        assert stream_pid({"client": "8"}, clients) == 0
         print("Spectrum: silence, frequency separation and process ownership OK")
     elif sys.argv[1:] == ["--auto"] or (len(sys.argv) == 2 and sys.argv[1].isdigit() and int(sys.argv[1]) > 1):
         try:

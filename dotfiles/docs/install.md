@@ -28,7 +28,7 @@ package availability can differ. This installer does not configure GPU drivers,
 change permissions on input devices, or replace your display manager.
 
 Install [Elephant](https://github.com/abenz1267/elephant) and its `desktopapplications`,
-`files` and `providerlist` providers separately (reference version 2.22.1; the
+`files`, `providerlist` and `clipboard` providers separately (reference version 2.22.1; the
 `elephant-bin` AUR package was used in the reference environment). Ensure its
 `elephant.service` user unit exists. Stock Walker can coexist with `walker-shoji`,
 but cannot drive the extra controls in this theme.
@@ -124,7 +124,7 @@ Existing component directories are moved to a private backup beneath
 `$XDG_STATE_HOME/tab-stack/backups/` (default `~/.local/state`). Existing backups
 from the original installer remain in its previous directory. The printed
 `manifest.json` maps every target to its backup. Upgrades preserve an existing
-shell `integrations.env`, `wallpapers.json`, `wallpaper-groups.json` and
+shell `integrations.env`, `wallpapers.json`, `wallpaper-groups.json`, `live-wallpaper-groups.json` and
 `monitors.json`, `night-light.json`, `idle-sleep.json` and `widget-layouts.json` and the private `deepseek-api-key` file; review those local files yourself.
 The installer also preserves `shojiwm/shortcuts.json`, which stores local shortcut
 overrides and personal commands.

@@ -5,8 +5,11 @@ source dependencies. The expected compositor is howdeploy/ShojiWM's pinned
 `main` revision, not an arbitrary upstream build. The dated desktop branch is
 an archival snapshot.
 
-- Keep publication source and installed configuration separate. Ask which is the
-  target if the user's request is unclear; do not silently modify both.
+- Apply requested desktop changes to the installed configuration as well as the
+  publication source unless the user specifies one target. Transfer only the
+  relevant changes and verify that the result is available in the running desktop.
+  For a requested widget, make it visible in the user's layout while preserving
+  their other widgets and the built-in presets.
 - Never copy a home directory, full `.config`, CLI auth files, browser profiles,
   caches, logs, session databases or integration settings into this tree.
 - Preserve opt-in gates in `Settings.qml`, all collector entrypoints and Hermes.
@@ -24,9 +27,10 @@ an archival snapshot.
   compile compositor shaders with `qsb` or paste Shadertoy entrypoints unchanged.
 - The launcher theme requires the patch in `patches/walker/`; retain native app-icon
   loading and explicit application/script tags. Do not assume stock Walker is enough.
-- Shell scripts are user-level unless documented otherwise. Do not run an installer,
-  restart services, reload the compositor or manipulate windows without permission
-  appropriate to the user's request. Existing session authorization still applies.
+- Shell scripts are user-level unless documented otherwise. Use the shell's
+  hot reload when available. A desktop change request covers reloading the shell
+  if needed to show the result. Get separate permission for a full installer,
+  compositor reload, unrelated service restart or window manipulation.
 - Run checks only when authorized. Use `--target-home` for an isolated installer
   check; never test installation over a working desktop. Separate source checks,
   shader compilation, live rendering and user validation in the handoff.

@@ -8,6 +8,11 @@ Singleton {
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
     readonly property var network: wifi ? wifi.networks.values.find(n => n.connected) || null : null
     readonly property var adapter: Bluetooth.defaultAdapter
+    // rfkill soft block makes adapter.enabled = true fail, so unblock first
+    function setBluetooth(on) {
+        if (on) Quickshell.execDetached(["sh", "-c", "rfkill unblock bluetooth && sleep 1 && bluetoothctl power on"]);
+        else if (adapter) adapter.enabled = false;
+    }
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property int volume: sink && sink.audio ? Math.round(sink.audio.volume * 100) : 0

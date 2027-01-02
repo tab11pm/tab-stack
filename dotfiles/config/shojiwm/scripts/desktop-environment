@@ -1,0 +1,14 @@
+# Source from local interactive shells started before the graphical session.
+# Herdr's persistent server may have started before systemd received these values.
+if [[ -z ${SSH_CONNECTION:-} && ( -z ${DISPLAY:-} || -z ${WAYLAND_DISPLAY:-} ) ]]; then
+    while IFS='=' read -r desktop_name desktop_value; do
+        case "$desktop_name" in
+            DISPLAY|WAYLAND_DISPLAY|XDG_SESSION_TYPE)
+                if [[ -z ${!desktop_name:-} ]]; then
+                    export "$desktop_name=$desktop_value"
+                fi
+                ;;
+        esac
+    done < <(systemctl --user show-environment 2>/dev/null)
+    unset desktop_name desktop_value
+fi

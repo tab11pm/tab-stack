@@ -1,0 +1,3 @@
+name_pretty = "Буфер обмена"
+icon = "shoji-lucide-clock-symbolic"
+max_items = 100
