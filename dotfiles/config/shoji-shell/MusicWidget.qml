@@ -25,7 +25,7 @@ Item {
         return host;
     }
     property string selectedPlayerName: ""
-    readonly property var player: MusicSource.selectPlayer(Mpris.players.values, capturePid, mateEngine, ambiguousAudio, selectedPlayerName)
+    readonly property var player: MusicSource.selectPlayer(Mpris.players.values, capturePid, mateEngine, ambiguousAudio, selectedPlayerName, captureSource)
     onPlayerChanged: {
         Qt.callLater(() => { if (root.player) root.selectedPlayerName = root.player.dbusName; });
         updatePosition();
@@ -55,7 +55,7 @@ Item {
     readonly property string mateIcon: Qt.resolvedUrl("icons/mateengine.svg").toString()
     property bool ambiguousAudio: false
     readonly property string title: player ? player.trackTitle || source
-        : ambiguousAudio ? "Несколько аудиопотоков" : playing ? (mateEngine ? (mateTrack.playing && mateTrack.title || "MateEngine") : "Звук браузера") : "Ничего не играет"
+        : ambiguousAudio ? "Несколько аудиопотоков" : playing ? (mateEngine ? (mateTrack.playing && mateTrack.title || "MateEngine") : captureSource === "telegram" ? "Telegram" : "Звук браузера") : "Ничего не играет"
     readonly property string artist: player ? player.trackArtist || source
         : ambiguousAudio ? "Источник неоднозначен" : playing ? (mateEngine ? (mateTrack.playing && mateTrack.artist || "MateEngine") : "Без данных о треке") : "Включи музыку"
     readonly property string artwork: player ? player.trackArtUrl : mateEngine && playing ? (mateTrack.playing && mateTrack.artwork || mateIcon) : ""
@@ -124,7 +124,7 @@ Item {
                     const frame = JSON.parse(data);
                     if (!root.captureWanted) return;
                     if (!Number.isInteger(frame.pid) || frame.pid < 0 || typeof frame.ambiguous !== "boolean") return;
-                    if (frame.source !== undefined && !["", "browser", "mateengine"].includes(frame.source)) return;
+                    if (frame.source !== undefined && !["", "browser", "mateengine", "telegram"].includes(frame.source)) return;
                     if (!Array.isArray(frame.bars) || frame.bars.length !== 24
                         || !frame.bars.every(v => typeof v === "number" && isFinite(v) && v >= 0 && v <= 1)) return;
                     root.levels = frame.bars;

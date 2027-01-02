@@ -12,12 +12,13 @@ Bindings live in `shojiwm/src/index.tsx`; behavior lives in `src/window-manager.
 | --- | --- |
 | `Super+Return` | Ghostty |
 | `Super+Space` | Walker |
+| `Super+V` | Clipboard history: `Enter` copies, `Ctrl+P` pins, `Ctrl+D` deletes, `Ctrl+Shift+D` clears all but pinned |
+| `Super+A` | Toggle window overview (same as four fingers up) |
 | `Super+K` | Searchable keyboard shortcuts list |
 | `Super+Shift+K` | Keyboard shortcut manager |
 | `Super+L` | Lock the session with the custom Quickshell locker |
 | `Super+E` | Dolphin |
 | `Super+W` | Wallpaper and widget preset picker |
-| `Super+A` | Toggle window overview (same as four fingers up) |
 | `Super+Shift+S` | Select a region, save the screenshot and copy it to the clipboard |
 | `Super+MouseForward` | Screenshot picker: region, window, OCR |
 | `Super+Q` | Close focused window |
@@ -86,11 +87,11 @@ override it. Your wallpaper collection is not part of this repository. A neutral
 SVG is used when no wallpaper has been selected. The picker reads common raster
 image formats and uses Pillow to cache thumbnails.
 
-Static images can be organized into named groups, such as Night, Morning, Anime
+Images and animated wallpapers can each be organized into named groups, such as Night, Morning, Anime
 or Landscapes. In `Super+W`, use **Новая группа** (New group) to name a collection
-and select its photos, then choose it from **Группа** (Group) above the carousel.
+and select its wallpapers, then choose it from **Группа** (Group) above the carousel.
 **Изменить** (Edit) changes its name or membership; **Все изображения** (All images)
-returns to the full library. A photo can belong to several groups. Group selection
+returns to the full library. A wallpaper can belong to several groups. Group selection
 is manual and remembered between sessions; selecting a group does not apply a
 wallpaper until Enter. See [wallpaper groups](wallpaper-groups.md) for keyboard
 controls and local-state details.
@@ -156,6 +157,9 @@ Ghostty through interactive Bash. Commands are trusted local code; do not paste
 credentials into them. Favorites are rows with explicit application/script tags,
 slightly stronger tints than ordinary results, and no hover tooltips.
 
+Clipboard history keeps the last 100 texts and images unencrypted in `~/.cache/elephant`.
+Copies marked with `x-kde-passwordManagerHint` are skipped; other secrets are stored.
+
 Safe defaults include Terminal and Files. Commented examples cover Telegram,
 Brave and `codex-resume-ghostty`; install the corresponding applications first.
 The author's Bluetooth recovery alias is not shipped because its exact device
@@ -163,7 +167,13 @@ and privileged recovery actions are machine-specific.
 
 Ghostty's config retains the Mocha styling and physical-key EN/RU shortcuts. It
 expects Bash; change `command` and `shell-integration` together for another shell.
-The screenshot helper needs Flameshot, grim, Qt's `qtdiag6` and the portal setup.
+The screenshot helpers use slurp, grim and wl-clipboard. With X11 available,
+`python-pyside6` also keeps the PNG in the X11 clipboard for terminal clients
+such as Codex and Claude Code; the Wayland clipboard remains available to native apps.
+Local Bash shells launched by a persistent headless server such as Herdr may
+miss the graphical environment. Source `~/.config/shojiwm/scripts/desktop-environment`
+from `.bashrc` to fill missing display variables from the systemd user manager.
+Already-running CLI agents must be resumed from a shell with the corrected environment.
 Brightness uses `brightnessctl` for internal displays and DDC/CI with `ddcutil`
 for external displays; grant access through your distribution's
 normal device rules if needed. It does not silently change permissions.

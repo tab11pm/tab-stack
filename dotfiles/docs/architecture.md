@@ -48,7 +48,7 @@ primary output. `ScreenShell.qml` builds the top panel, tray, popups and dock UI
 `Keyboard.qml` and `Notifications.qml` expose local system state; `ControlCentre.qml`
 and its children invoke explicit local controls. `Power.qml` exposes UPower and
 supported power profiles; `BatteryPanel.qml` is opened from the battery button.
-`MusicSource.js` selects browser MPRIS players and `MusicWidget.qml` exposes
+`MusicSource.js` selects browser and Telegram MPRIS players and `MusicWidget.qml` exposes
 capability-gated transport/seek controls. The wallpaper input region includes
 those controls and keeps them disabled during transitions.
 

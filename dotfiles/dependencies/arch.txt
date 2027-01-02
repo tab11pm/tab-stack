@@ -52,9 +52,11 @@ pavucontrol
 python
 python-numpy
 python-pillow
+python-pyside6
 flameshot
 grim
 wl-clipboard
+imagemagick
 ddcutil
 brightnessctl
 upower
